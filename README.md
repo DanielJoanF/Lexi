@@ -37,81 +37,91 @@ Sebelum memulai, pastikan Anda telah menginstal peralatan berikut di sistem Anda
 ## 📁 Struktur Folder Proyek
 Berikut adalah rancangan struktur folder dasar yang direkomendasikan:
 ```text
-sibaca/
-├── public/
-│   └── fonts/
-│       └── OpenDyslexic-Regular.woff2
-├── src/
-│   ├── app/
-│   │   ├── layout.jsx                  # root layout, providers
-│   │   ├── page.jsx                    # Home/Landing page
-│   │   ├── globals.css                 # Tailwind + custom font-face
-│   │   ├── upload/
-│   │   │   └── page.jsx
-│   │   ├── reader/
-│   │   │   └── [id]/
-│   │   │       └── page.jsx            # dynamic route per dokumen
-│   │   ├── history/
-│   │   │   └── page.jsx
-│   │   └── api/
-│   │       ├── simplify/
-│   │       │   └── route.js            # POST: kirim teks → Claude API
-│   │       ├── documents/
-│   │       │   ├── route.js            # GET (list), POST (create)
-│   │       │   └── [id]/
-│   │       │       └── route.js        # GET, DELETE per dokumen
-│   │       └── glossary/
-│   │           └── route.js            # opsional: endpoint definisi kata sulit
-│   │
-│   ├── components/
-│   │   ├── layout/
-│   │   │   ├── Navbar.jsx
-│   │   │   └── Footer.jsx
-│   │   ├── upload/
-│   │   │   ├── UploadZone.jsx
-│   │   │   ├── CameraCapture.jsx
-│   │   │   └── ImagePreview.jsx
-│   │   ├── reader/
-│   │   │   ├── TextReader.jsx
-│   │   │   ├── AccessibilityToolbar.jsx
-│   │   │   ├── WordTooltip.jsx
-│   │   │   ├── SummaryCard.jsx
-│   │   │   └── TTSControls.jsx
-│   │   ├── dashboard/
-│   │   │   ├── HistoryList.jsx
-│   │   │   └── HistoryCard.jsx
-│   │   └── common/
-│   │       ├── Button.jsx
-│   │       ├── LoadingSpinner.jsx
-│   │       ├── ProgressBar.jsx
-│   │       └── Card.jsx
-│   │
-│   ├── hooks/
-│   │   ├── useOCR.js                   # wrapper Tesseract.js (client-side)
-│   │   ├── useTTS.js                   # wrapper Web Speech API
-│   │   └── useAccessibilitySettings.js
-│   │
-│   ├── context/
-│   │   └── AccessibilityContext.jsx    # global state: font, size, contrast
-│   │
-│   ├── lib/
-│   │   ├── claude.js                   # wrapper Anthropic API (server-side)
-│   │   ├── db.js                       # koneksi MongoDB
-│   │   └── ocrHelpers.js               # util tambahan OCR
-│   │
-│   ├── models/
-│   │   └── Document.js                 # Mongoose schema
-│   │
-│   └── utils/
-│       ├── textProcessing.js
-│       └── constants.js
+Lexi/
+├── frontend/                           # Next.js (App Router)
+│   ├── public/
+│   │   └── fonts/
+│   │       └── OpenDyslexic-Regular.woff2
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── layout.jsx
+│   │   │   ├── page.jsx                 # Home/Landing
+│   │   │   ├── globals.css
+│   │   │   ├── upload/
+│   │   │   │   └── page.jsx
+│   │   │   ├── reader/
+│   │   │   │   └── [id]/
+│   │   │   │       └── page.jsx
+│   │   │   └── history/
+│   │   │       └── page.jsx
+│   │   ├── components/
+│   │   │   ├── layout/
+│   │   │   │   ├── Navbar.jsx
+│   │   │   │   └── Footer.jsx
+│   │   │   ├── upload/
+│   │   │   │   ├── UploadZone.jsx
+│   │   │   │   ├── CameraCapture.jsx
+│   │   │   │   └── ImagePreview.jsx
+│   │   │   ├── reader/
+│   │   │   │   ├── TextReader.jsx
+│   │   │   │   ├── AccessibilityToolbar.jsx
+│   │   │   │   ├── WordTooltip.jsx
+│   │   │   │   ├── SummaryCard.jsx
+│   │   │   │   └── TTSControls.jsx
+│   │   │   ├── dashboard/
+│   │   │   │   ├── HistoryList.jsx
+│   │   │   │   └── HistoryCard.jsx
+│   │   │   └── common/
+│   │   │       ├── Button.jsx
+│   │   │       ├── LoadingSpinner.jsx
+│   │   │       ├── ProgressBar.jsx
+│   │   │       └── Card.jsx
+│   │   ├── hooks/
+│   │   │   ├── useOCR.js                # Tesseract.js wrapper
+│   │   │   ├── useTTS.js                # Web Speech API wrapper
+│   │   │   └── useAccessibilitySettings.js
+│   │   ├── context/
+│   │   │   └── AccessibilityContext.jsx
+│   │   ├── services/
+│   │   │   └── api.js                   # axios/fetch wrapper ke backend
+│   │   └── utils/
+│   │       ├── textProcessing.js
+│   │       └── constants.js
+│   ├── .env.local.example               # NEXT_PUBLIC_API_BASE_URL
+│   ├── next.config.mjs
+│   ├── tailwind.config.js
+│   ├── postcss.config.js
+│   └── package.json
 │
-├── .env.local.example
-├── next.config.mjs
-├── tailwind.config.js
-├── postcss.config.js
-├── jsconfig.json (atau tsconfig.json jika TS)
-├── package.json
+├── backend/                             # Node.js + Express
+│   ├── src/
+│   │   ├── controllers/
+│   │   │   ├── textController.js        # simplify, glossary, summary
+│   │   │   └── documentController.js    # CRUD dokumen/history
+│   │   ├── routes/
+│   │   │   ├── textRoutes.js
+│   │   │   └── documentRoutes.js
+│   │   ├── services/
+│   │   │   └── claudeService.js         # wrapper Anthropic API
+│   │   ├── models/
+│   │   │   └── Document.js              # Mongoose schema
+│   │   ├── middleware/
+│   │   │   ├── errorHandler.js
+│   │   │   ├── rateLimiter.js
+│   │   │   └── cors.js
+│   │   ├── config/
+│   │   │   └── db.js
+│   │   └── app.js
+│   ├── server.js
+│   ├── .env.example                     # ANTHROPIC_API_KEY, MONGODB_URI, PORT
+│   └── package.json
+│
+├── docs/
+│   ├── proposal.pdf
+│   ├── design.md
+│   └── architecture.md
+│
+├── .gitignore
 └── README.md
 ```
 
