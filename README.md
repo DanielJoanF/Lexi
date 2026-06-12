@@ -115,9 +115,70 @@ sibaca/
 └── README.md
 ```
 
-## 🛠️ Kontribusi
-1. Fork Repositori ini.
-2. Buat branch fitur baru (`git checkout -b fitur/fitur-baru`).
-3. Commit perubahan Anda (`git commit -m 'Menambahkan fitur baru'`).
-4. Push ke branch tersebut (`git push origin fitur/fitur-baru`).
-5. Buat Pull Request baru.
+## 🤝 Panduan Kolaborator (GitHub Workflow)
+
+Untuk menjaga kerapian repositori dan alur kerja tim, seluruh kolaborator diharapkan mengikuti alur kerja (*Git Workflow*) berikut:
+
+### 1. Kloning Repositori & Persiapan
+Jika Anda belum mengkloning repositori ini ke komputer lokal Anda:
+```bash
+git clone git@github.com:DanielJoanF/Lexi.git
+cd Lexi
+```
+
+### 2. Sinkronisasi Branch `main`
+Sebelum mulai membuat fitur baru atau memperbaiki bug, selalu pastikan branch `main` lokal Anda adalah yang paling mutakhir:
+```bash
+git checkout main
+git pull origin main
+```
+
+### 3. Membuat Branch Baru
+Jangan pernah melakukan commit langsung ke branch `main`. Buatlah branch baru dengan penamaan yang deskriptif berdasarkan tugas Anda:
+*   Fitur baru: `feat/nama-fitur`
+*   Perbaikan bug: `fix/nama-bug`
+*   Dokumentasi: `docs/nama-dokumentasi`
+*   Refaktor/Optimasi: `refactor/nama-refaktor`
+
+Contoh pembuatan branch:
+```bash
+git checkout -b feat/tampilan-upload
+```
+
+### 4. Melakukan Commit (Conventional Commits)
+Gunakan pesan commit yang jelas dan deskriptif. Disarankan mengikuti format *Conventional Commits*:
+*   `feat: menambahkan fitur upload kamera`
+*   `fix: memperbaiki bug pada layout navbar`
+*   `docs: memperbarui panduan instalasi di readme`
+
+Cara commit:
+```bash
+git add .
+git commit -m "feat: menambahkan komponen kamera untuk upload"
+```
+
+### 5. Mengirim Perubahan ke GitHub
+Push branch lokal Anda ke repositori GitHub:
+```bash
+git push -u origin feat/tampilan-upload
+```
+
+### 6. Membuat Pull Request (PR)
+1. Buka halaman repositori di GitHub.
+2. Anda akan melihat tombol kuning bertuliskan **"Compare & pull request"** untuk branch yang baru saja Anda push. Klik tombol tersebut.
+3. Berikan deskripsi yang jelas tentang perubahan yang Anda lakukan pada PR tersebut.
+4. Minta anggota tim lainnya untuk melakukan *review*.
+5. Setelah disetujui (dan tidak ada konflik), PR dapat di-merge ke branch `main`.
+
+---
+
+> [!IMPORTANT]
+> **Mengatasi Konflik (Conflict Resolution)**
+> Jika terjadi konflik saat mengajukan Pull Request, selesaikan konflik tersebut di branch lokal Anda dengan cara menarik perubahan terbaru dari `main` ke branch Anda:
+> ```bash
+> git checkout feat/tampilan-upload
+> git fetch origin
+> git merge origin/main
+> ```
+> Selesaikan konflik pada file yang bermasalah di text editor Anda, kemudian lakukan commit dan push kembali.
+
