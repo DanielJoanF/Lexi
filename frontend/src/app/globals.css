@@ -1,0 +1,281 @@
+/* src/app/globals.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Font Face untuk OpenDyslexic */
+@font-face {
+  font-family: 'OpenDyslexic';
+  src: url('/fonts/OpenDyslexic-Regular.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  :root {
+    /* Light Mode (default) */
+    --color-bg: #FAF6EF;
+    --color-text: #1A1A1A;
+    --color-primary: #2B5797;
+    --color-secondary: #5C5C5C;
+    --color-error: #C0392B;
+    --color-success: #1E7A46;
+    --color-warning: #B8860B;
+    --color-link: #1A4F8B;
+    --color-focus: #FF6F00;
+    
+    /* Typography */
+    --font-base: 'Atkinson Hyperlegible', 'Lexend', Arial, sans-serif;
+    --font-dyslexic: 'OpenDyslexic', 'Atkinson Hyperlegible', monospace;
+    --font-size-base: 18px;
+    --line-height-base: 1.6;
+    --letter-spacing-base: 0.08em;
+    --word-spacing-base: 0.16em;
+    --max-line-width: 75ch;
+    
+    /* Spacing */
+    --spacing-xs: 8px;
+    --spacing-sm: 16px;
+    --spacing-md: 24px;
+    --spacing-lg: 32px;
+    --spacing-xl: 48px;
+    --container-max-width: 1100px;
+    
+    /* Border radius */
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+  }
+
+  /* Dark Mode */
+  .dark-mode {
+    --color-bg: #1E1E1E;
+    --color-text: #F0EDE6;
+    --color-primary: #7AA7E0;
+    --color-secondary: #A0A0A0;
+    --color-link: #9CC4F0;
+  }
+
+  /* High Contrast Mode */
+  .high-contrast {
+    --color-bg: #000000;
+    --color-text: #FFFFFF;
+    --color-primary: #FFFF00;
+    --color-secondary: #FFFF00;
+    --color-link: #00FFFF;
+    --color-focus: #00FFFF;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-base);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-base);
+    letter-spacing: var(--letter-spacing-base);
+    word-spacing: var(--word-spacing-base);
+    text-align: left;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Paragraf styling */
+  p {
+    max-width: var(--max-line-width);
+    margin-bottom: calc(var(--line-height-base) * 1.5em);
+  }
+
+  /* Heading styling */
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    max-width: var(--max-line-width);
+  }
+
+  h1 { font-size: 2.5rem; margin-bottom: 1.5rem; }
+  h2 { font-size: 1.75rem; margin-bottom: 1rem; margin-top: 1.5rem; }
+  h3 { font-size: 1.25rem; margin-bottom: 0.75rem; }
+  
+  /* List styling */
+  ul, ol {
+    max-width: var(--max-line-width);
+    margin-bottom: 1.5rem;
+    padding-left: 1.5rem;
+  }
+  
+  li {
+    margin-bottom: 0.5rem;
+  }
+
+  /* Link styling */
+  a {
+    color: var(--color-link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  /* Focus indicator - wajib! */
+  *:focus-visible {
+    outline: 3px solid var(--color-focus) !important;
+    outline-offset: 2px !important;
+    border-radius: var(--radius-sm);
+  }
+
+  /* Tombol tidak boleh kehilangan fokus */
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 3px solid var(--color-focus) !important;
+  }
+
+  /* Skip to content link */
+  .skip-to-content {
+    position: absolute;
+    top: -40px;
+    left: 0;
+    background: var(--color-primary);
+    color: white;
+    padding: 8px 16px;
+    text-decoration: none;
+    z-index: 100;
+  }
+  
+  .skip-to-content:focus {
+    top: 0;
+  }
+
+  /* Reduce motion untuk pengguna yang sensitif */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* Dyslexic font class */
+  .font-dyslexic {
+    font-family: var(--font-dyslexic);
+    letter-spacing: 0.12em;
+    word-spacing: 0.2em;
+  }
+
+  /* No italic for long paragraphs */
+  i, em {
+    font-style: normal;
+    text-decoration: underline;
+    text-decoration-style: dotted;
+  }
+
+  /* No justified text */
+  .no-justify {
+    text-align: left;
+  }
+
+  /* Target touch minimum 44x44px */
+  button, 
+  a, 
+  [role="button"],
+  input[type="button"],
+  input[type="submit"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Custom scrollbar - tetap accessible */
+  ::-webkit-scrollbar {
+    width: 12px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    background: var(--color-bg);
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-secondary);
+    border-radius: var(--radius-md);
+  }
+}
+
+/* Tambahan untuk file globals.css - tambahkan di akhir */
+/* Dyslexic-friendly overrides */
+.font-dyslexic p,
+.font-dyslexic li,
+.font-dyslexic span {
+  letter-spacing: 0.12em;
+  word-spacing: 0.2em;
+}
+
+/* High contrast mode overrides */
+.high-contrast a {
+  color: #00FFFF;
+  text-decoration: underline;
+}
+
+.high-contrast button:focus-visible {
+  outline: 3px solid #00FFFF !important;
+}
+
+/* Touch targets for mobile */
+@media (max-width: 768px) {
+  button, 
+  a,
+  [role="button"] {
+    min-height: 48px;
+    min-width: 48px;
+  }
+}
+
+/* Animation hanya jika user mengizinkan */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* No italic for long text */
+i, em {
+  font-style: normal;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* Heading tidak menggunakan huruf kapital semua */
+h1, h2, h3, h4, h5, h6 {
+  text-transform: none;
+}
+
+/* Form label styling */
+label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+input, textarea, select {
+  padding: 12px;
+  border: 2px solid var(--color-secondary);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 1rem;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: var(--color-primary);
+  outline: none;
+}
