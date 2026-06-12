@@ -37,17 +37,82 @@ Sebelum memulai, pastikan Anda telah menginstal peralatan berikut di sistem Anda
 ## 📁 Struktur Folder Proyek
 Berikut adalah rancangan struktur folder dasar yang direkomendasikan:
 ```text
-Lexi/
-├── .github/              # Alur kerja GitHub Actions (CI/CD)
-├── src/                  # Kode sumber utama aplikasi
-│   ├── components/       # Komponen UI/UX reusable
-│   ├── utils/            # Fungsi utilitas / helper
-│   ├── styles/           # File CSS / styling
-│   └── index.html        # Entry point utama (jika web frontend)
-├── .editorconfig         # Konfigurasi konsistensi gaya penulisan kode
-├── .env.example          # Contoh variabel lingkungan (environment variables)
-├── .gitignore            # File yang diabaikan oleh Git
-└── README.md             # Dokumentasi utama proyek
+sibaca/
+├── public/
+│   └── fonts/
+│       └── OpenDyslexic-Regular.woff2
+├── src/
+│   ├── app/
+│   │   ├── layout.jsx                  # root layout, providers
+│   │   ├── page.jsx                    # Home/Landing page
+│   │   ├── globals.css                 # Tailwind + custom font-face
+│   │   ├── upload/
+│   │   │   └── page.jsx
+│   │   ├── reader/
+│   │   │   └── [id]/
+│   │   │       └── page.jsx            # dynamic route per dokumen
+│   │   ├── history/
+│   │   │   └── page.jsx
+│   │   └── api/
+│   │       ├── simplify/
+│   │       │   └── route.js            # POST: kirim teks → Claude API
+│   │       ├── documents/
+│   │       │   ├── route.js            # GET (list), POST (create)
+│   │       │   └── [id]/
+│   │       │       └── route.js        # GET, DELETE per dokumen
+│   │       └── glossary/
+│   │           └── route.js            # opsional: endpoint definisi kata sulit
+│   │
+│   ├── components/
+│   │   ├── layout/
+│   │   │   ├── Navbar.jsx
+│   │   │   └── Footer.jsx
+│   │   ├── upload/
+│   │   │   ├── UploadZone.jsx
+│   │   │   ├── CameraCapture.jsx
+│   │   │   └── ImagePreview.jsx
+│   │   ├── reader/
+│   │   │   ├── TextReader.jsx
+│   │   │   ├── AccessibilityToolbar.jsx
+│   │   │   ├── WordTooltip.jsx
+│   │   │   ├── SummaryCard.jsx
+│   │   │   └── TTSControls.jsx
+│   │   ├── dashboard/
+│   │   │   ├── HistoryList.jsx
+│   │   │   └── HistoryCard.jsx
+│   │   └── common/
+│   │       ├── Button.jsx
+│   │       ├── LoadingSpinner.jsx
+│   │       ├── ProgressBar.jsx
+│   │       └── Card.jsx
+│   │
+│   ├── hooks/
+│   │   ├── useOCR.js                   # wrapper Tesseract.js (client-side)
+│   │   ├── useTTS.js                   # wrapper Web Speech API
+│   │   └── useAccessibilitySettings.js
+│   │
+│   ├── context/
+│   │   └── AccessibilityContext.jsx    # global state: font, size, contrast
+│   │
+│   ├── lib/
+│   │   ├── claude.js                   # wrapper Anthropic API (server-side)
+│   │   ├── db.js                       # koneksi MongoDB
+│   │   └── ocrHelpers.js               # util tambahan OCR
+│   │
+│   ├── models/
+│   │   └── Document.js                 # Mongoose schema
+│   │
+│   └── utils/
+│       ├── textProcessing.js
+│       └── constants.js
+│
+├── .env.local.example
+├── next.config.mjs
+├── tailwind.config.js
+├── postcss.config.js
+├── jsconfig.json (atau tsconfig.json jika TS)
+├── package.json
+└── README.md
 ```
 
 ## 🛠️ Kontribusi
