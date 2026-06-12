@@ -1,22 +1,74 @@
 // src/utils/textProcessing.js
 export function getWordDefinition(word) {
   const dictionary = {
-    'mengimplementasikan': 'melaksanakan atau menerapkan ide/rencana ke dalam tindakan nyata',
-    'bertanggungjawab': 'wajib menanggung segala sesuatu yang menjadi tugasnya',
-    'berkesinambungan': 'terus-menerus terjadi atau berlangsung tanpa putus',
-    'rekomendasi': 'saran atau usulan yang diberikan kepada seseorang',
-    'analisis': 'kegiatan berpikir untuk menguraikan suatu hal menjadi bagian-bagian yang lebih kecil',
-    'efektif': 'memberikan hasil yang sesuai dengan tujuan yang diharapkan',
-    'efisien': 'melakukan sesuatu dengan cara terbaik tanpa membuang waktu atau energi',
-    'komprehensif': 'luas dan lengkap mencakup banyak hal',
-    'prioritas': 'hal yang diutamakan atau didahulukan',
-    'strategi': 'rencana cermat untuk mencapai tujuan',
-    'evaluasi': 'penilaian atau penaksiran terhadap sesuatu',
-    'kolaborasi': 'kerja sama antara beberapa pihak',
+    'mengimplementasikan': {
+      meaning: 'melaksanakan atau menerapkan ide/rencana ke dalam tindakan nyata',
+      synonym: 'menerapkan, melakukan, mewujudkan',
+      example: 'Kita akan mengimplementasikan aturan baru minggu depan.'
+    },
+    'bertanggungjawab': {
+      meaning: 'wajib menanggung segala sesuatu yang menjadi tugasnya',
+      synonym: 'memikul tanggung jawab, berkewajiban',
+      example: 'Setiap siswa bertanggungjawab menjaga kebersihan kelas.'
+    },
+    'berkesinambungan': {
+      meaning: 'terus-menerus terjadi atau berlangsung tanpa putus',
+      synonym: 'berkelanjutan, bersambung',
+      example: 'Pembangunan harus dilakukan secara berkesinambungan.'
+    },
+    'rekomendasi': {
+      meaning: 'saran atau usulan yang diberikan kepada seseorang',
+      synonym: 'saran, anjuran',
+      example: 'Dokter memberi rekomendasi agar banyak istirahat.'
+    },
+    'analisis': {
+      meaning: 'kegiatan berpikir untuk menguraikan suatu hal menjadi bagian-bagian yang lebih kecil',
+      synonym: 'penelaahan, penguraian',
+      example: 'Kita perlu melakukan analisis terhadap masalah ini.'
+    },
+    'efektif': {
+      meaning: 'memberikan hasil yang sesuai dengan tujuan yang diharapkan',
+      synonym: 'mujarab, manjur, berhasil',
+      example: 'Obat ini sangat efektif untuk menyembuhkan demam.'
+    },
+    'efisien': {
+      meaning: 'melakukan sesuatu dengan cara terbaik tanpa membuang waktu atau energi',
+      synonym: 'tepat guna, sangkil',
+      example: 'Mesin baru ini lebih efisien dalam penggunaan listrik.'
+    },
+    'komprehensif': {
+      meaning: 'luas dan lengkap mencakup banyak hal',
+      synonym: 'menyeluruh, lengkap',
+      example: 'Pemerintah memberikan penjelasan yang komprehensif.'
+    },
+    'prioritas': {
+      meaning: 'hal yang diutamakan atau didahulukan',
+      synonym: 'keutamaan, yang utama',
+      example: 'Kesehatan anak-anak adalah prioritas kita.'
+    },
+    'strategi': {
+      meaning: 'rencana cermat untuk mencapai tujuan',
+      synonym: 'siasat, taktik, rencana',
+      example: 'Tim kita butuh strategi baru untuk menang.'
+    },
+    'evaluasi': {
+      meaning: 'penilaian atau penaksiran terhadap sesuatu',
+      synonym: 'penilaian, apresiasi',
+      example: 'Guru melakukan evaluasi setelah ujian selesai.'
+    },
+    'kolaborasi': {
+      meaning: 'kerja sama antara beberapa pihak',
+      synonym: 'kerja sama, gotong royong',
+      example: 'Proyek ini butuh kolaborasi dari banyak orang.'
+    },
   }
   
   const lowerWord = word.toLowerCase()
-  return dictionary[lowerWord] || 'Klik kata untuk mendengar pelafalan atau tanyakan pada guru/orang tua untuk penjelasannya.'
+  return dictionary[lowerWord] || { 
+    meaning: 'Klik kata untuk mendengar pelafalan atau tanyakan pada guru/orang tua untuk penjelasannya.',
+    synonym: '',
+    example: ''
+  }
 }
 
 export function generateSummary(text) {

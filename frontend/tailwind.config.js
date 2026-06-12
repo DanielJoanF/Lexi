@@ -9,42 +9,24 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        'bg-light': '#FAF6EF',
-        'text-dark': '#1A1A1A',
-        'primary-blue': '#2B5797',
-        'secondary-gray': '#5C5C5C',
-        'error-red': '#C0392B',
-        'success-green': '#1E7A46',
-        'warning-gold': '#B8860B',
-        'link-blue': '#1A4F8B',
-        'focus-orange': '#FF6F00',
+        bg: 'var(--color-bg)',
+        text: 'var(--color-text)',
+        textDark: 'var(--color-text)', // for backwards compatibility in existing code
+        primary: 'var(--color-primary)',
+        secondary: 'var(--color-secondary)',
+        error: 'var(--color-error)',
+        success: 'var(--color-success)',
+        warning: 'var(--color-warning)',
+        link: 'var(--color-link)',
+        focus: 'var(--color-focus)',
       },
       fontFamily: {
         'atkinson': ['Atkinson Hyperlegible', 'Lexend', 'Arial', 'sans-serif'],
         'dyslexic': ['OpenDyslexic', 'Atkinson Hyperlegible', 'monospace'],
       },
-      fontSize: {
-        'base': '18px',
-        'lg': '20px',
-        'xl': '24px',
-        '2xl': '28px',
-        '3xl': '32px',
-        '4xl': '40px',
-      },
-      lineHeight: {
-        'relaxed': '1.6',
-        'loose': '1.8',
-      },
-      letterSpacing: {
-        'wide': '0.08em',
-        'wider': '0.12em',
-      },
-      spacing: {
-        'xs': '8px',
-        'sm': '16px',
-        'md': '24px',
-        'lg': '32px',
-        'xl': '48px',
+      boxShadow: {
+        'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.05)',
+        'medium': '0 8px 30px -4px rgba(0, 0, 0, 0.1)',
       },
       maxWidth: {
         'prose': '75ch',

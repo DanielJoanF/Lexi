@@ -22,29 +22,48 @@ export default function SummaryCard({ text }) {
   }
 
   return (
-    <div className="bg-gradient-to-br from-secondary/20 to-primary/10 rounded-2xl p-6 shadow-soft">
-      <div className="flex justify-between items-start mb-4">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-textDark text-lg">Ringkasan Teks</h3>
+    <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 shadow-sm transition-colors">
+      <div className="flex justify-between items-start mb-6">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+            <Sparkles className="w-5 h-5 text-primary" aria-hidden="true" />
+          </div>
+          <h3 className="font-semibold text-text text-xl">Ringkasan Teks</h3>
         </div>
         <button
           onClick={handleCopy}
-          className="p-2 rounded-xl hover:bg-white/50 transition"
+          className="p-2 rounded-md hover:bg-primary/10 transition flex items-center gap-2 min-h-touch min-w-touch"
+          aria-label={copied ? "Tersalin" : "Salin ringkasan"}
         >
-          {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4 text-textDark/60" />}
+          {copied ? (
+            <>
+              <Check className="w-5 h-5 text-success" />
+              <span className="text-success text-sm font-medium hidden sm:inline">Tersalin</span>
+            </>
+          ) : (
+            <>
+              <Copy className="w-5 h-5 text-text/60" />
+              <span className="text-text/60 text-sm font-medium hidden sm:inline">Salin</span>
+            </>
+          )}
         </button>
       </div>
       
-      <div className="space-y-3">
-        {summary.split('\n').map((point, idx) => (
-          point.trim() && (
-            <div key={idx} className="flex gap-2">
-              <span className="text-primary font-bold">•</span>
-              <p className="text-textDark/80 leading-relaxed">{point}</p>
+      <div className="space-y-4">
+        {summary.split('\n').map((point, idx) => {
+          const trimmed = point.trim()
+          if (!trimmed) return null
+          
+          // Hapus karakter bullet manual jika ada (karena kita akan beri visual custom)
+          const cleanText = trimmed.replace(/^[•-]\s*/, '')
+          
+          return (
+            <div key={idx} className="flex gap-4 items-start">
+              <span className="text-primary font-bold text-xl mt-[-2px]" aria-hidden="true">•</span>
+              <p className="text-text/90 text-lg leading-relaxed">{cleanText}</p>
             </div>
           )
-        ))}
+        })}
       </div>
     </div>
   )

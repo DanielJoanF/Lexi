@@ -5,14 +5,14 @@ export default function ProgressBar({ progress = 0, label = 'Memproses...' }) {
   return (
     <div className="w-full">
       {label && (
-        <div className="flex justify-between mb-2 text-sm text-[var(--color-text)]/70">
-          <span>{label}</span>
-          <span>{Math.round(safeProgress)}%</span>
+        <div className="flex justify-between items-end mb-3">
+          <span className="text-lg font-medium text-text">{label}</span>
+          <span className="text-lg font-bold text-primary">{Math.round(safeProgress)}%</span>
         </div>
       )}
-      <div className="w-full bg-[var(--color-secondary)]/20 rounded-full h-3 overflow-hidden">
+      <div className="w-full bg-secondary/20 rounded-full h-6 overflow-hidden">
         <div 
-          className="bg-[var(--color-primary)] h-full rounded-full transition-all duration-300 ease-out"
+          className="bg-primary h-full rounded-full transition-all duration-300 ease-out"
           style={{ width: `${safeProgress}%` }}
           role="progressbar"
           aria-valuenow={safeProgress}

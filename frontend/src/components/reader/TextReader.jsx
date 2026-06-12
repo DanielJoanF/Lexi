@@ -48,7 +48,7 @@ export default function TextReader({ text, isLoading }) {
         <button
           key={match.index}
           onClick={() => setTooltipWord({ word: match[0], x: match.index })}
-          className="inline bg-[var(--color-primary)]/20 hover:bg-[var(--color-primary)]/30 rounded-sm px-0.5 transition cursor-help underline decoration-dotted underline-offset-2"
+          className="inline bg-warning/20 hover:bg-warning/40 rounded-sm px-1 py-0.5 transition cursor-help underline decoration-dotted underline-offset-4"
           aria-label={`Klik untuk melihat definisi kata ${match[0]}`}
         >
           {match[0]}
@@ -73,7 +73,7 @@ export default function TextReader({ text, isLoading }) {
       if (!trimmed) return null
       
       return (
-        <p key={idx} className="mb-6" style={textStyle}>
+        <p key={idx} className="mb-8" style={textStyle}>
           {highlightDifficultWords(trimmed)}
         </p>
       )
@@ -84,7 +84,7 @@ export default function TextReader({ text, isLoading }) {
     return (
       <div className="flex flex-col items-center justify-center py-16 gap-4">
         <LoadingSpinner size="lg" />
-        <p className="text-[var(--color-text)]/70 text-center">
+        <p className="text-text/70 text-center">
           AI sedang menyederhanakan teks...
         </p>
       </div>
@@ -94,13 +94,13 @@ export default function TextReader({ text, isLoading }) {
   if (!text) {
     return (
       <div className="text-center py-16">
-        <p className="text-[var(--color-text)]/70">Belum ada teks untuk dibaca</p>
+        <p className="text-text/70">Belum ada teks untuk dibaca</p>
       </div>
     )
   }
 
   return (
-    <div className="relative">
+    <div className="relative mt-8">
       <TTSControls 
         text={text}
         onWordBoundary={setCurrentWord}
@@ -108,19 +108,18 @@ export default function TextReader({ text, isLoading }) {
       
       <div 
         ref={textRef}
-        className="p-6 md:p-8 bg-[var(--color-bg)] rounded-lg shadow-soft border border-[var(--color-secondary)]/10"
-        style={{ maxWidth: '75ch', margin: '0 auto' }}
+        className="px-6 py-8 md:px-12 md:py-16 bg-white rounded-2xl shadow-soft"
       >
         {renderText()}
       </div>
 
       {currentWord && (
         <div 
-          className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-[var(--color-primary)] text-white px-4 py-2 rounded-md text-sm z-40"
+          className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-primary text-white px-6 py-3 rounded-full shadow-lg text-lg font-medium z-40 transition-all"
           role="status"
           aria-live="polite"
         >
-          Membaca: {currentWord}
+          {currentWord}
         </div>
       )}
 

@@ -3,12 +3,12 @@
 
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
+import { FileText, Sparkles, BookOpen } from 'lucide-react'
 import TextReader from '@/components/reader/TextReader'
 import AccessibilityToolbar from '@/components/reader/AccessibilityToolbar'
 import SummaryCard from '@/components/reader/SummaryCard'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import { useAccessibility } from '@/context/AccessibilityContext'
-import axios from 'axios'
 
 export default function ReaderPage() {
   const { id } = useParams()
@@ -70,34 +70,37 @@ export default function ReaderPage() {
     <div className={`min-h-screen ${settings.theme === 'high-contrast' ? 'high-contrast' : ''}`}>
       <AccessibilityToolbar />
       
-      <div className="max-w-4xl mx-auto px-4 py-6 pb-24">
+      <div className="max-w-prose mx-auto px-4 py-8 pb-32">
         {/* Header */}
-        <div className="mb-6 flex flex-wrap justify-between items-center gap-4">
-          <h1 className="text-xl font-semibold text-[var(--color-text)]">
-            Dokumen {new Date(document.createdAt).toLocaleDateString('id-ID')}
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-secondary/20 pb-4">
+          <h1 className="text-2xl font-bold text-text flex items-center gap-2">
+            <BookOpen className="w-6 h-6 text-primary" aria-hidden="true" />
+            <span>Dokumen {new Date(document.createdAt).toLocaleDateString('id-ID')}</span>
           </h1>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             {!simplifiedText && document.status !== 'processing' && (
               <button
                 onClick={handleSimplify}
                 disabled={isSimplifying}
-                className="px-4 py-2 bg-[var(--color-primary)] text-white rounded-md hover:bg-[var(--color-primary)]/90 transition disabled:opacity-50 min-h-touch"
+                className="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90 transition disabled:opacity-50 min-h-touch flex items-center gap-2"
               >
-                {isSimplifying ? 'Memproses...' : '🔍 Sederhanakan Teks'}
+                <Sparkles className="w-4 h-4" />
+                <span>{isSimplifying ? 'Memproses...' : 'Sederhanakan Teks'}</span>
               </button>
             )}
             <button
               onClick={() => setShowSummary(!showSummary)}
-              className="px-4 py-2 bg-[var(--color-primary)]/10 text-[var(--color-primary)] rounded-md hover:bg-[var(--color-primary)]/20 transition min-h-touch"
+              className="px-4 py-2 bg-primary/10 text-primary rounded-md hover:bg-primary/20 transition min-h-touch flex items-center gap-2"
             >
-              {showSummary ? 'Sembunyikan Ringkasan' : '📋 Lihat Ringkasan'}
+              <FileText className="w-4 h-4" />
+              <span>{showSummary ? 'Tutup Ringkasan' : 'Lihat Ringkasan'}</span>
             </button>
           </div>
         </div>
 
         {/* Summary Card */}
         {showSummary && displayText && (
-          <div className="mb-6">
+          <div className="mb-10">
             <SummaryCard text={displayText} />
           </div>
         )}

@@ -1,39 +1,35 @@
 // src/components/reader/AccessibilityToolbar.jsx
 'use client'
 
-import { useState } from 'react'
 import { useAccessibility } from '@/context/AccessibilityContext'
 import { 
   Type, 
   Volume2, 
   Contrast, 
   Eye, 
-  ChevronRight,
   Minus, 
   Plus,
-  X
+  Moon,
+  Sun,
+  Activity
 } from 'lucide-react'
 
 export default function AccessibilityToolbar() {
-  const [isExpanded, setIsExpanded] = useState(true)
   const { settings, updateSettings } = useAccessibility()
-
-  const fontOptions = [
-    { value: 'standard', label: 'Standard', icon: Type },
-    { value: 'dyslexic', label: 'Dyslexic', icon: Eye },
-  ]
 
   const handleFontSizeChange = (delta) => {
     const newSize = Math.min(32, Math.max(16, settings.fontSize + delta))
     updateSettings({ fontSize: newSize })
   }
 
-  const handleSpeedChange = (e) => {
-    updateSettings({ ttsSpeed: parseFloat(e.target.value) })
+  const toggleHighContrast = () => {
+    const newTheme = settings.theme === 'high-contrast' ? 'light' : 'high-contrast'
+    updateSettings({ theme: newTheme })
   }
 
-  const toggleHighContrast = () => {
-    updateSettings({ highContrast: !settings.highContrast })
+  const toggleDarkMode = () => {
+    const newTheme = settings.theme === 'dark' ? 'light' : 'dark'
+    updateSettings({ theme: newTheme })
   }
 
   const toggleFontType = () => {
@@ -42,111 +38,115 @@ export default function AccessibilityToolbar() {
     })
   }
 
-  return (
-    <div className={`fixed right-0 top-1/3 z-40 transition-transform duration-300 ${isExpanded ? 'translate-x-0' : 'translate-x-[calc(100%-48px)]'}`}>
-      <div className="flex">
-        {/* Toggle button */}
-        <button
-          onClick={() => setIsExpanded(!isExpanded)}
-          className="w-12 h-12 bg-primary text-white rounded-l-xl flex items-center justify-center shadow-lg hover:bg-primary/90 transition"
-        >
-          <ChevronRight className={`w-5 h-5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-        </button>
+  const toggleReduceMotion = () => {
+    updateSettings({
+      reduceMotion: !settings.reduceMotion
+    })
+  }
 
-        {/* Toolbar content */}
-        <div className="w-80 bg-white rounded-l-2xl shadow-lg border-l border-t border-b border-gray-100 p-4 space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="font-semibold text-textDark">Aksesibilitas</h3>
-            <button onClick={() => setIsExpanded(false)} className="p-1 text-textDark/50 hover:text-textDark">
-              <X className="w-4 h-4" />
+  return (
+    <div className="sticky top-[65px] z-30 bg-bg border-b border-secondary/20 shadow-soft transition-colors">
+      <div className="max-w-prose mx-auto px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          
+          {/* Font Type Toggle */}
+          <button
+            onClick={toggleFontType}
+            className={`px-3 py-2 rounded-md flex items-center gap-2 transition min-h-touch ${
+              settings.fontType === 'dyslexic'
+                ? 'bg-primary text-white'
+                : 'bg-primary/10 text-primary hover:bg-primary/20'
+            }`}
+            aria-label="Toggle jenis font disleksia"
+            aria-pressed={settings.fontType === 'dyslexic'}
+          >
+            {settings.fontType === 'dyslexic' ? <Eye className="w-4 h-4" /> : <Type className="w-4 h-4" />}
+            <span className="text-sm font-medium">
+              {settings.fontType === 'dyslexic' ? 'OpenDyslexic' : 'Standar'}
+            </span>
+          </button>
+
+          {/* Font Size Controls */}
+          <div className="flex items-center gap-2 bg-secondary/10 rounded-md p-1">
+            <button
+              onClick={() => handleFontSizeChange(-2)}
+              className="p-2 text-text hover:bg-secondary/20 rounded-md transition min-h-touch min-w-touch flex items-center justify-center"
+              aria-label="Perkecil ukuran teks"
+            >
+              <Minus className="w-4 h-4" />
+            </button>
+            <span className="text-sm font-medium text-text min-w-[3ch] text-center" aria-live="polite">
+              {settings.fontSize}
+            </span>
+            <button
+              onClick={() => handleFontSizeChange(2)}
+              className="p-2 text-text hover:bg-secondary/20 rounded-md transition min-h-touch min-w-touch flex items-center justify-center"
+              aria-label="Perbesar ukuran teks"
+            >
+              <Plus className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Font Type Toggle */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-textDark/70">Jenis Huruf</label>
-            <div className="flex gap-2">
-              {fontOptions.map(option => (
-                <button
-                  key={option.value}
-                  onClick={toggleFontType}
-                  className={`flex-1 py-2 px-3 rounded-xl flex items-center justify-center gap-2 transition ${
-                    settings.fontType === option.value
-                      ? 'bg-primary text-white'
-                      : 'bg-gray-100 text-textDark/70 hover:bg-gray-200'
-                  }`}
-                >
-                  <option.icon className="w-4 h-4" />
-                  <span className="text-sm">{option.label}</span>
-                </button>
-              ))}
-            </div>
+          {/* Theme Controls */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={toggleDarkMode}
+              className={`p-2 rounded-md transition min-h-touch min-w-touch flex items-center justify-center ${
+                settings.theme === 'dark'
+                  ? 'bg-primary text-white'
+                  : 'bg-secondary/10 text-text hover:bg-secondary/20'
+              }`}
+              aria-label="Toggle mode gelap"
+              aria-pressed={settings.theme === 'dark'}
+            >
+              <Moon className="w-4 h-4" />
+            </button>
+            <button
+              onClick={toggleHighContrast}
+              className={`p-2 rounded-md transition min-h-touch min-w-touch flex items-center justify-center ${
+                settings.theme === 'high-contrast'
+                  ? 'bg-black text-[#00FFFF] border border-[#00FFFF]'
+                  : 'bg-secondary/10 text-text hover:bg-secondary/20'
+              }`}
+              aria-label="Toggle kontras tinggi"
+              aria-pressed={settings.theme === 'high-contrast'}
+            >
+              <Contrast className="w-4 h-4" />
+            </button>
           </div>
 
-          {/* Font Size Slider */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-textDark/70">Ukuran Teks</label>
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => handleFontSizeChange(-2)}
-                className="p-1 bg-gray-100 rounded-lg hover:bg-gray-200"
-              >
-                <Minus className="w-4 h-4" />
-              </button>
-              <span className="flex-1 text-center text-sm">{settings.fontSize}px</span>
-              <button
-                onClick={() => handleFontSizeChange(2)}
-                className="p-1 bg-gray-100 rounded-lg hover:bg-gray-200"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
-            <input
-              type="range"
-              min="16"
-              max="32"
-              step="1"
-              value={settings.fontSize}
-              onChange={(e) => updateSettings({ fontSize: parseInt(e.target.value) })}
-              className="w-full"
-            />
-          </div>
-
-          {/* TTS Speed */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-textDark/70 flex items-center gap-2">
-              <Volume2 className="w-4 h-4" />
-              Kecepatan Suara
-            </label>
-            <div className="flex gap-2">
-              {['0.8', '1.0', '1.2', '1.5'].map(speed => (
-                <button
-                  key={speed}
-                  onClick={() => updateSettings({ ttsSpeed: parseFloat(speed) })}
-                  className={`flex-1 py-1 rounded-lg text-sm transition ${
-                    settings.ttsSpeed === parseFloat(speed)
-                      ? 'bg-primary text-white'
-                      : 'bg-gray-100 text-textDark/70 hover:bg-gray-200'
-                  }`}
-                >
-                  {speed}x
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* High Contrast Toggle */}
+          {/* Reduce Motion */}
           <button
-            onClick={toggleHighContrast}
-            className={`w-full py-2 rounded-xl flex items-center justify-center gap-2 transition ${
-              settings.highContrast
-                ? 'bg-black text-white'
-                : 'bg-gray-100 text-textDark/70 hover:bg-gray-200'
+            onClick={toggleReduceMotion}
+            className={`px-3 py-2 rounded-md flex items-center gap-2 transition min-h-touch ${
+              settings.reduceMotion
+                ? 'bg-primary text-white'
+                : 'bg-primary/10 text-primary hover:bg-primary/20'
             }`}
+            aria-label="Toggle kurangi animasi"
+            aria-pressed={settings.reduceMotion}
           >
-            <Contrast className="w-4 h-4" />
-            {settings.highContrast ? 'Mode Kontras: Aktif' : 'Mode Kontras Tinggi'}
+            <Activity className="w-4 h-4" />
+            <span className="text-sm font-medium hidden sm:inline">Kurangi Animasi</span>
           </button>
+
+          {/* Speed Controls */}
+          <div className="flex items-center gap-2">
+            <Volume2 className="w-4 h-4 text-text/70" aria-hidden="true" />
+            <select
+              value={settings.ttsSpeed}
+              onChange={(e) => updateSettings({ ttsSpeed: parseFloat(e.target.value) })}
+              className="bg-transparent border border-secondary/30 rounded-md text-text text-sm p-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary min-h-touch"
+              aria-label="Kecepatan baca"
+            >
+              <option value="0.5">0.5x</option>
+              <option value="0.8">0.8x</option>
+              <option value="1.0">1.0x</option>
+              <option value="1.2">1.2x</option>
+              <option value="1.5">1.5x</option>
+            </select>
+          </div>
+
         </div>
       </div>
     </div>

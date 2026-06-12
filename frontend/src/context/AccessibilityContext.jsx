@@ -67,6 +67,13 @@ export function AccessibilityProvider({ children }) {
     } else {
       root.classList.remove('font-dyslexic')
     }
+
+    // Apply reduce motion
+    if (settings.reduceMotion) {
+      root.classList.add('reduce-motion')
+    } else {
+      root.classList.remove('reduce-motion')
+    }
     
     // Apply inline styles for dynamic settings
     const fontSize = getFontSize(settings.fontSizePercent)

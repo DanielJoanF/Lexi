@@ -2,7 +2,7 @@
 'use client'
 
 import { useAccessibility } from '@/context/AccessibilityContext'
-import { X, Type, Volume2, Contrast, Eye, Minus, Plus } from 'lucide-react'
+import { X, Type, Volume2, Contrast, Eye, Minus, Plus, Activity } from 'lucide-react'
 import { useEffect } from 'react'
 
 export default function AccessibilityPanel({ onClose }) {
@@ -41,26 +41,26 @@ export default function AccessibilityPanel({ onClose }) {
       onClick={onClose}
     >
       <div 
-        className="bg-[var(--color-bg)] rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto"
+        className="bg-bg rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-label="Pengaturan Aksesibilitas"
       >
-        <div className="sticky top-0 bg-[var(--color-bg)] border-b border-[var(--color-secondary)]/20 p-4 flex justify-between items-center">
-          <h2 className="text-xl font-semibold">Pengaturan Aksesibilitas</h2>
+        <div className="sticky top-0 bg-bg border-b border-secondary/20 p-4 flex justify-between items-center z-10">
+          <h2 className="text-xl font-semibold text-text">Pengaturan Aksesibilitas</h2>
           <button
             onClick={onClose}
-            className="p-2 rounded-md hover:bg-[var(--color-primary)]/10"
+            className="p-2 rounded-md hover:bg-primary/10 transition min-h-touch min-w-touch flex items-center justify-center"
             aria-label="Tutup"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5 text-text" />
           </button>
         </div>
 
         <div className="p-4 space-y-6">
           {/* Theme Toggle */}
           <div className="space-y-3">
-            <label className="font-medium flex items-center gap-2">
+            <label className="font-medium flex items-center gap-2 text-text">
               <Contrast className="w-4 h-4" />
               Mode Tampilan
             </label>
@@ -69,11 +69,12 @@ export default function AccessibilityPanel({ onClose }) {
                 <button
                   key={theme.id}
                   onClick={() => updateSettings({ theme: theme.id })}
-                  className={`p-3 rounded-md text-center transition-colors ${
+                  className={`p-3 rounded-md text-center transition min-h-touch ${
                     settings.theme === theme.id
-                      ? 'bg-[var(--color-primary)] text-white'
-                      : 'bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20'
+                      ? 'bg-primary text-white'
+                      : 'bg-primary/10 text-primary hover:bg-primary/20'
                   }`}
+                  aria-pressed={settings.theme === theme.id}
                 >
                   {theme.name}
                 </button>
@@ -83,28 +84,30 @@ export default function AccessibilityPanel({ onClose }) {
 
           {/* Font Type Toggle */}
           <div className="space-y-3">
-            <label className="font-medium flex items-center gap-2">
+            <label className="font-medium flex items-center gap-2 text-text">
               <Type className="w-4 h-4" />
               Jenis Huruf
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() => updateSettings({ fontType: 'standard' })}
-                className={`p-3 rounded-md text-center transition-colors ${
+                className={`p-3 rounded-md text-center transition min-h-touch ${
                   settings.fontType === 'standard'
-                    ? 'bg-[var(--color-primary)] text-white'
-                    : 'bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20'
+                    ? 'bg-primary text-white'
+                    : 'bg-primary/10 text-primary hover:bg-primary/20'
                 }`}
+                aria-pressed={settings.fontType === 'standard'}
               >
                 Standard
               </button>
               <button
                 onClick={() => updateSettings({ fontType: 'dyslexic' })}
-                className={`p-3 rounded-md text-center transition-colors flex items-center justify-center gap-2 ${
+                className={`p-3 rounded-md text-center transition min-h-touch flex items-center justify-center gap-2 ${
                   settings.fontType === 'dyslexic'
-                    ? 'bg-[var(--color-primary)] text-white'
-                    : 'bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20'
+                    ? 'bg-primary text-white'
+                    : 'bg-primary/10 text-primary hover:bg-primary/20'
                 }`}
+                aria-pressed={settings.fontType === 'dyslexic'}
               >
                 <Eye className="w-4 h-4" />
                 Dyslexic
@@ -114,11 +117,11 @@ export default function AccessibilityPanel({ onClose }) {
 
           {/* Font Size */}
           <div className="space-y-3">
-            <label className="font-medium">Ukuran Teks: {settings.fontSizePercent}%</label>
+            <label className="font-medium text-text">Ukuran Teks: {settings.fontSizePercent}%</label>
             <div className="flex items-center gap-3">
               <button
                 onClick={() => handleFontSizeChange(-10)}
-                className="p-2 rounded-md bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 min-w-touch"
+                className="p-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition min-w-touch min-h-touch flex items-center justify-center"
                 aria-label="Perkecil teks"
               >
                 <Minus className="w-4 h-4" />
@@ -135,7 +138,7 @@ export default function AccessibilityPanel({ onClose }) {
               />
               <button
                 onClick={() => handleFontSizeChange(10)}
-                className="p-2 rounded-md bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 min-w-touch"
+                className="p-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition min-w-touch min-h-touch flex items-center justify-center"
                 aria-label="Perbesar teks"
               >
                 <Plus className="w-4 h-4" />
@@ -145,11 +148,12 @@ export default function AccessibilityPanel({ onClose }) {
 
           {/* Line Height */}
           <div className="space-y-3">
-            <label className="font-medium">Jarak Baris: {settings.lineHeight.toFixed(1)}</label>
+            <label className="font-medium text-text">Jarak Baris: {settings.lineHeight.toFixed(1)}</label>
             <div className="flex items-center gap-3">
               <button
                 onClick={() => handleLineHeightChange(-0.1)}
-                className="p-2 rounded-md bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 min-w-touch"
+                className="p-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition min-w-touch min-h-touch flex items-center justify-center"
+                aria-label="Perkecil jarak baris"
               >
                 <Minus className="w-4 h-4" />
               </button>
@@ -161,10 +165,12 @@ export default function AccessibilityPanel({ onClose }) {
                 value={settings.lineHeight}
                 onChange={(e) => updateSettings({ lineHeight: parseFloat(e.target.value) })}
                 className="flex-1"
+                aria-label="Slider jarak baris"
               />
               <button
                 onClick={() => handleLineHeightChange(0.1)}
-                className="p-2 rounded-md bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 min-w-touch"
+                className="p-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition min-w-touch min-h-touch flex items-center justify-center"
+                aria-label="Perbesar jarak baris"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -173,11 +179,12 @@ export default function AccessibilityPanel({ onClose }) {
 
           {/* Letter Spacing */}
           <div className="space-y-3">
-            <label className="font-medium">Jarak Huruf: {(settings.letterSpacing * 100).toFixed(0)}%</label>
+            <label className="font-medium text-text">Jarak Huruf: {(settings.letterSpacing * 100).toFixed(0)}%</label>
             <div className="flex items-center gap-3">
               <button
                 onClick={() => handleLetterSpacingChange(-0.01)}
-                className="p-2 rounded-md bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 min-w-touch"
+                className="p-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition min-w-touch min-h-touch flex items-center justify-center"
+                aria-label="Perkecil jarak huruf"
               >
                 <Minus className="w-4 h-4" />
               </button>
@@ -189,10 +196,12 @@ export default function AccessibilityPanel({ onClose }) {
                 value={settings.letterSpacing}
                 onChange={(e) => updateSettings({ letterSpacing: parseFloat(e.target.value) })}
                 className="flex-1"
+                aria-label="Slider jarak huruf"
               />
               <button
                 onClick={() => handleLetterSpacingChange(0.01)}
-                className="p-2 rounded-md bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 min-w-touch"
+                className="p-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition min-w-touch min-h-touch flex items-center justify-center"
+                aria-label="Perbesar jarak huruf"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -201,7 +210,7 @@ export default function AccessibilityPanel({ onClose }) {
 
           {/* TTS Speed */}
           <div className="space-y-3">
-            <label className="font-medium flex items-center gap-2">
+            <label className="font-medium flex items-center gap-2 text-text">
               <Volume2 className="w-4 h-4" />
               Kecepatan Suara: {settings.ttsSpeed}x
             </label>
@@ -210,11 +219,12 @@ export default function AccessibilityPanel({ onClose }) {
                 <button
                   key={speed}
                   onClick={() => updateSettings({ ttsSpeed: speed })}
-                  className={`flex-1 p-2 rounded-md transition-colors ${
+                  className={`flex-1 p-2 rounded-md transition min-h-touch ${
                     settings.ttsSpeed === speed
-                      ? 'bg-[var(--color-primary)] text-white'
-                      : 'bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20'
+                      ? 'bg-primary text-white'
+                      : 'bg-primary/10 text-primary hover:bg-primary/20'
                   }`}
+                  aria-pressed={settings.ttsSpeed === speed}
                 >
                   {speed}x
                 </button>
@@ -222,7 +232,26 @@ export default function AccessibilityPanel({ onClose }) {
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[var(--color-secondary)]/20">
+          {/* Reduce Motion */}
+          <div className="space-y-3">
+            <label className="font-medium flex items-center gap-2 text-text">
+              <Activity className="w-4 h-4" />
+              Efek Visual
+            </label>
+            <button
+              onClick={() => updateSettings({ reduceMotion: !settings.reduceMotion })}
+              className={`w-full p-3 rounded-md transition min-h-touch ${
+                settings.reduceMotion
+                  ? 'bg-primary text-white'
+                  : 'bg-primary/10 text-primary hover:bg-primary/20'
+              }`}
+              aria-pressed={settings.reduceMotion}
+            >
+              {settings.reduceMotion ? 'Animasi Dinonaktifkan' : 'Animasi Aktif'}
+            </button>
+          </div>
+
+          <div className="pt-4 border-t border-secondary/20">
             <button
               onClick={() => {
                 updateSettings({
@@ -232,9 +261,10 @@ export default function AccessibilityPanel({ onClose }) {
                   lineHeight: 1.6,
                   letterSpacing: 0.08,
                   ttsSpeed: 1.0,
+                  reduceMotion: false
                 })
               }}
-              className="w-full p-3 rounded-md bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20"
+              className="w-full p-3 rounded-md bg-error/10 text-error hover:bg-error/20 transition min-h-touch font-medium"
             >
               Reset ke Default
             </button>

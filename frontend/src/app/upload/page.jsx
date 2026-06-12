@@ -3,9 +3,9 @@
 
 import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import UploadZone from '@/components/upload/UploadZone'  // PERBAIKI: gunakan @/
-import CameraCapture from '@/components/upload/CameraCapture'  // PERBAIKI: gunakan @/
-import ImagePreview from '@/components/upload/ImagePreview'  // PERBAIKI: gunakan @/
+import UploadZone from '@/components/upload/UploadZone'
+import CameraCapture from '@/components/upload/CameraCapture'
+import ImagePreview from '@/components/upload/ImagePreview'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import ProgressBar from '@/components/common/ProgressBar'
 import Button from '@/components/common/Button'
@@ -75,39 +75,41 @@ export default function UploadPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 md:py-12">
-      <div className="text-center mb-8">
-        <h1 className="text-3xl md:text-4xl font-bold text-[var(--color-text)] mb-3">
+    <div className="max-w-2xl mx-auto px-4 py-8 md:py-16">
+      <div className="text-center mb-10">
+        <h1 className="text-3xl md:text-4xl font-bold text-text mb-4">
           Upload Teks
         </h1>
-        <p className="text-[var(--color-text)]/70 text-lg">
-          Upload foto halaman buku atau dokumen yang ingin dibaca
+        <p className="text-text/70 text-lg leading-relaxed">
+          Pilih foto halaman buku atau dokumen yang ingin Anda baca.
         </p>
       </div>
 
       {!selectedImage ? (
-        <div className="space-y-6">
+        <div className="space-y-8 bg-white p-8 rounded-2xl shadow-soft">
           <UploadZone onFileSelect={handleFileSelect} />
+          
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[var(--color-secondary)]/20" />
+              <div className="w-full border-t border-secondary/20" />
             </div>
             <div className="relative flex justify-center text-sm">
-              <span className="px-4 bg-[var(--color-bg)] text-[var(--color-text)]/50">atau</span>
+              <span className="px-4 bg-white text-text/50">atau</span>
             </div>
           </div>
+          
           <div className="text-center">
             <Button
               variant="outline"
               onClick={() => setShowCamera(true)}
-              className="gap-2"
+              className="w-full sm:w-auto"
             >
-              📷 Ambil Foto
+              Ambil Foto dengan Kamera
             </Button>
           </div>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-8 bg-white p-8 rounded-2xl shadow-soft">
           <ImagePreview imageUrl={selectedImage} onRemove={() => setSelectedImage(null)} />
           
           {isProcessing ? (
@@ -116,7 +118,7 @@ export default function UploadPage() {
             </div>
           ) : (
             <Button onClick={handleProcessImage} size="lg" className="w-full">
-              Proses Gambar
+              Proses Sekarang
             </Button>
           )}
         </div>
