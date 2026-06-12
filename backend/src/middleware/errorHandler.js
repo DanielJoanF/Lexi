@@ -5,7 +5,7 @@
 const errorHandler = (err, req, res, _next) => {
   // Log error detail ke console
   const isDev = process.env.NODE_ENV === 'development';
-  console.error(`❌ [Error] ${err.code || 'UNKNOWN'}: ${err.message}`);
+  console.error(`[Error] ${err.code || 'UNKNOWN'}: ${err.message}`);
   if (isDev && err.stack) {
     console.error(err.stack);
   }

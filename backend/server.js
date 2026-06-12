@@ -13,7 +13,7 @@ const startServer = async () => {
 
   // 2. Jalankan Express server
   const server = app.listen(PORT, () => {
-    console.log(`🚀 Lexi Backend running on port ${PORT} [${process.env.NODE_ENV || 'development'}]`);
+    console.log(`Lexi Backend running on port ${PORT} [${process.env.NODE_ENV || 'development'}]`);
   });
 
   // ===========================
@@ -22,7 +22,7 @@ const startServer = async () => {
 
   // Tangani unhandled promise rejection (misal: koneksi DB tiba-tiba putus)
   process.on('unhandledRejection', (reason, promise) => {
-    console.error('❌ Unhandled Rejection at:', promise, 'reason:', reason);
+    console.error('Unhandled Rejection at:', promise, 'reason:', reason);
     // Tutup server dengan graceful, lalu exit
     server.close(() => {
       process.exit(1);
@@ -31,7 +31,7 @@ const startServer = async () => {
 
   // Tangani uncaught exception (error fatal yang tidak tertangkap)
   process.on('uncaughtException', (error) => {
-    console.error('❌ Uncaught Exception:', error);
+    console.error('Uncaught Exception:', error);
     server.close(() => {
       process.exit(1);
     });
@@ -39,7 +39,7 @@ const startServer = async () => {
 
   // Tangani SIGTERM (misal: dari Docker/cloud platform)
   process.on('SIGTERM', () => {
-    console.log('🛑 SIGTERM received. Shutting down gracefully...');
+    console.log('SIGTERM received. Shutting down gracefully...');
     server.close(() => {
       process.exit(0);
     });

@@ -7,20 +7,20 @@ import mongoose from 'mongoose';
 const connectDB = async () => {
   try {
     const conn = await mongoose.connect(process.env.MONGODB_URI);
-    console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
+    console.log(`MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
-    console.error(`❌ MongoDB Connection Error: ${error.message}`);
+    console.error(`MongoDB Connection Error: ${error.message}`);
     process.exit(1);
   }
 
   // Event listener untuk koneksi terputus
   mongoose.connection.on('disconnected', () => {
-    console.warn('⚠️  MongoDB disconnected. Attempting to reconnect...');
+    console.warn('MongoDB disconnected. Attempting to reconnect...');
   });
 
   // Event listener untuk error koneksi setelah koneksi awal berhasil
   mongoose.connection.on('error', (err) => {
-    console.error(`❌ MongoDB connection error: ${err.message}`);
+    console.error(`MongoDB connection error: ${err.message}`);
   });
 };
 
