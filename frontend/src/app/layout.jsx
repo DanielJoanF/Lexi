@@ -1,14 +1,20 @@
 // src/app/layout.jsx
-import { AccessibilityProvider } from '../context/AccessibilityContext'
-import Navbar from '../components/layout/Navbar'
-import Footer from '../components/layout/Footer'
-import SkipToContent from '../components/common/SkipToContent'
+import { AccessibilityProvider } from '@/context/AccessibilityContext'
+import Navbar from '@/components/layout/navbar'
+import Footer from '@/components/layout/footer'
+import SkipToContent from '@/components/common/SkipToContent'
 import './globals.css'
 
 export const metadata = {
   title: 'Lexi - AI Pendamping Aksesibilitas Membaca',
   description: 'Aplikasi pendamping membaca untuk siswa dengan disleksia dan kesulitan belajar lainnya',
-  viewport: 'width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes',
+}
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  userScalable: true,
 }
 
 export default function RootLayout({ children }) {

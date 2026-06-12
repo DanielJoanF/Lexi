@@ -3,11 +3,11 @@
 
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
-import TextReader from '../components/reader/TextReader'
-import AccessibilityToolbar from '../components/reader/AccessibilityToolbar'
-import SummaryCard from '../components/reader/SummaryCard'
-import LoadingSpinner from '../components/common/LoadingSpinner'
-import { useAccessibility } from '../context/AccessibilityContext'
+import TextReader from '@/components/reader/TextReader'
+import AccessibilityToolbar from '@/components/reader/AccessibilityToolbar'
+import SummaryCard from '@/components/reader/SummaryCard'
+import LoadingSpinner from '@/components/common/LoadingSpinner'
+import { useAccessibility } from '@/context/AccessibilityContext'
 import axios from 'axios'
 
 export default function ReaderPage() {

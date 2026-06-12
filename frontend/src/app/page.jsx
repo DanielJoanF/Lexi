@@ -3,8 +3,8 @@
 
 import Link from 'next/link'
 import { Upload, FileText, Volume2, ArrowRight, Sparkles } from 'lucide-react'
-import Button from '../components/common/Button'
-import Card from '../components/common/Card'
+import Button from '@/components/common/Button'
+import Card from '@/components/common/Card'
 
 export default function HomePage() {
   return (
