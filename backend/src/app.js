@@ -5,6 +5,7 @@ import errorHandler from './middleware/errorHandler.js';
 import textRoutes from './routes/textRoutes.js';
 import documentRoutes from './routes/documentRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
 
 const app = express();
 
@@ -31,6 +32,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/text', textRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/admin', adminRoutes);
 
 // ===========================
 // 404 Handler — Route yang tidak ditemukan
