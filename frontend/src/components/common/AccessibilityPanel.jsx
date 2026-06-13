@@ -17,6 +17,23 @@ export default function AccessibilityPanel({ onClose }) {
     return () => document.removeEventListener('keydown', handleEscape)
   }, [onClose])
 
+  // Handle HTML root theme sync
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const root = window.document.documentElement // Mengarah ke tag <html>
+      
+      // Bersihkan class tema lama
+      root.classList.remove('dark', 'high-contrast')
+      
+      // Tambahkan class tema baru berdasarkan state aktif
+      if (settings.theme === 'dark') {
+        root.classList.add('dark')
+      } else if (settings.theme === 'high-contrast') {
+        root.classList.add('high-contrast')
+      }
+    }
+  }, [settings.theme])
+
   const handleFontSizeChange = (delta) => {
     const currentPercent = settings.fontSizePercent
     const newPercent = Math.min(200, Math.max(100, currentPercent + delta))

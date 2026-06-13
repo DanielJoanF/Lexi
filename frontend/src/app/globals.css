@@ -28,7 +28,7 @@
   }
 
   /* Dark Mode */
-  .dark-mode {
+  .dark {
     --color-bg: #1E1E1E;
     --color-text: #F0EDE6;
     --color-primary: #7AA7E0;
