@@ -29,17 +29,17 @@ const HOW_IT_WORKS = [
   },
   {
     step: 2,
-    icon: Bot, // Menggantikan emoji 🤖
+    icon: Sparkles,
     color: 'bg-purple-100 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400',
-    title: 'AI Menyederhanakan Teks',
-    desc: 'Klik tombol "Sederhanakan Teks". AI kami akan membuat kalimat lebih pendek, mudah dipahami, dan menjelaskan kata-kata sulit.',
+    title: 'AI Meringkas Otomatis',
+    desc: 'AI langsung meringkas isi dokumen, menyederhanakan bahasa, dan menandai kata-kata sulit beserta artinya.',
   },
   {
     step: 3,
-    icon: Volume2, // Menggantikan emoji 🎧
+    icon: Volume2,
     color: 'bg-green-100 text-green-600 dark:bg-green-950/50 dark:text-green-400',
-    title: 'Baca atau Dengarkan',
-    desc: 'Atur ukuran huruf, jarak baris, dan font khusus disleksia. Tekan tombol ▶ untuk mendengarkan teks dibacakan.',
+    title: 'Tanya Apa Saja ke Lexi',
+    desc: 'Setelah diringkas, kamu langsung bisa bertanya tentang materi yang belum paham — Lexi akan menjawab dengan bahasa yang mudah.',
   },
 ]
 
