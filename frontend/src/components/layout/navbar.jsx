@@ -27,7 +27,7 @@ export default function Navbar() {
           <div className="flex justify-between items-center min-h-[64px]">
             {/* LOGO AREA - Menggunakan Image Komponen */}
             <Link href="/" className="flex items-center gap-2 py-2 min-h-touch">
-              <Image 
+              <Image
                 src="/images/Logo.png" // Me-refer otomatis ke folder frontend/public/logo.png
                 alt="Lexi Logo"
                 width={50} // Ukuran pixel disesuaikan dengan tinggi navbar
@@ -44,18 +44,17 @@ export default function Navbar() {
                 <Link
                   key={href}
                   href={href}
-                  className={`px-4 py-2 rounded-md transition-colors min-h-[44px] flex items-center gap-2 ${
-                    pathname === href
+                  className={`px-4 py-2 rounded-md transition-colors min-h-[44px] flex items-center gap-2 ${pathname === href
                       ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] font-medium'
                       : 'text-[var(--color-text)]/80 hover:bg-[var(--color-primary)]/5'
-                  }`}
+                    }`}
                 >
                   <Icon className="w-4 h-4" />
                   <span>{label}</span>
                 </Link>
               ))}
               {/* Tombol Chat */}
-              <button
+              {/* <button
                 onClick={() => openChat()}
                 className={`px-4 py-2 rounded-md transition-colors min-h-[44px] flex items-center gap-2 ${
                   chatOpen
@@ -67,7 +66,7 @@ export default function Navbar() {
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>Chat AI</span>
-              </button>
+              </button> */}
 
               {/* Tombol Aksesibilitas */}
               <button
@@ -107,9 +106,8 @@ export default function Navbar() {
                 <Link
                   key={href}
                   href={href}
-                  className={`p-3 rounded-md flex items-center min-h-[44px] transition-colors ${
-                    pathname === href ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]' : 'text-[var(--color-text)]/80'
-                  }`}
+                  className={`p-3 rounded-md flex items-center min-h-[44px] transition-colors ${pathname === href ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]' : 'text-[var(--color-text)]/80'
+                    }`}
                   aria-label={label}
                 >
                   <Icon className="w-5 h-5" />
