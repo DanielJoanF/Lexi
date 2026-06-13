@@ -2,10 +2,14 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import { Camera } from 'lucide-react'
+import { Upload } from 'lucide-react'
+import { detectFileType } from '@/hooks/useFileProcessor'
+
+const ACCEPT_EXTENSIONS = 'image/*,.pdf,.docx,.doc'
 
 export default function UploadZone({ onFileSelect }) {
   const [isDragging, setIsDragging] = useState(false)
+  const [dropError, setDropError] = useState('')
 
   const handleDragOver = useCallback((e) => {
     e.preventDefault()
@@ -20,17 +24,31 @@ export default function UploadZone({ onFileSelect }) {
   const handleDrop = useCallback((e) => {
     e.preventDefault()
     setIsDragging(false)
+    setDropError('')
     const file = e.dataTransfer.files[0]
-    if (file && file.type.startsWith('image/')) {
-      onFileSelect(file)
+    if (!file) return
+
+    const fileType = detectFileType(file)
+    if (!fileType) {
+      setDropError('Format tidak didukung. Gunakan JPG, PNG, PDF, atau DOCX.')
+      return
     }
+    onFileSelect(file, fileType)
   }, [onFileSelect])
 
   const handleFileInput = useCallback((e) => {
+    setDropError('')
     const file = e.target.files[0]
-    if (file) {
-      onFileSelect(file)
+    if (!file) return
+
+    const fileType = detectFileType(file)
+    if (!fileType) {
+      setDropError('Format tidak didukung. Gunakan JPG, PNG, PDF, atau DOCX.')
+      return
     }
+    onFileSelect(file, fileType)
+    // Reset value agar file yang sama bisa dipilih ulang
+    e.target.value = ''
   }, [onFileSelect])
 
   return (
@@ -39,43 +57,39 @@ export default function UploadZone({ onFileSelect }) {
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={`
-        border-2 border-dashed rounded-xl p-16 text-center transition-all cursor-pointer
-        ${isDragging 
-          ? 'border-primary bg-primary/10' 
-          : 'border-secondary/30 hover:border-primary/50 hover:bg-primary/5'
+        border-2 border-dashed rounded-xl p-12 text-center transition-all
+        ${isDragging
+          ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/5 scale-[1.01]'
+          : 'border-[var(--color-secondary)]/30 hover:border-[var(--color-primary)]/50'
         }
       `}
-      onClick={() => document.getElementById('file-upload').click()}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          document.getElementById('file-upload').click()
-        }
-      }}
-      aria-label="Area upload foto. Klik atau drag file ke sini."
     >
-      <div className="w-24 h-24 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
-        <Camera className="w-12 h-12 text-primary" aria-hidden="true" />
+      <div className="w-20 h-20 bg-[var(--color-primary)]/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <Upload className="w-10 h-10 text-[var(--color-primary)]" />
       </div>
-      
-      <h2 className="text-2xl font-semibold text-text mb-3">Pilih File Foto</h2>
-      <p className="text-text/70 text-lg mb-6 leading-relaxed">
-        Klik di sini atau tarik file foto ke area ini.
+      <h3 className="text-xl font-semibold mb-2">Upload Dokumen</h3>
+      <p className="text-[var(--color-text)]/60 mb-2">
+        Drag &amp; drop file di sini, atau klik untuk memilih
       </p>
-      
-      <div className="inline-flex items-center gap-2 bg-primary text-white px-6 py-3 rounded-lg font-medium hover:bg-primary/90 transition min-h-touch">
-        Pilih Foto dari Perangkat
-      </div>
-      
-      <input
-        id="file-upload"
-        type="file"
-        className="hidden"
-        accept="image/*"
-        onChange={handleFileInput}
-        tabIndex={-1}
-      />
+      <p className="text-sm text-[var(--color-text)]/40 mb-6">
+        Mendukung: JPG, PNG, PDF, DOCX
+      </p>
+
+      {dropError && (
+        <p className="text-sm text-[var(--color-error)] mb-4 font-medium" role="alert">
+          ⚠ {dropError}
+        </p>
+      )}
+
+      <label className="inline-block px-6 py-2 bg-[var(--color-primary)] text-white rounded-lg hover:bg-[var(--color-primary)]/90 cursor-pointer transition font-medium">
+        Pilih File
+        <input
+          type="file"
+          className="hidden"
+          accept={ACCEPT_EXTENSIONS}
+          onChange={handleFileInput}
+        />
+      </label>
     </div>
   )
 }

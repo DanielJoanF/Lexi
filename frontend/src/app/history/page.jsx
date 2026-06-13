@@ -5,7 +5,8 @@ import { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import HistoryList from '@/components/dashboard/HistoryList'
 import Card from '@/components/common/Card'
-import { BookOpen, Search } from 'lucide-react'
+import { BookOpen, Search, Trash2 } from 'lucide-react'
+
 
 export default function HistoryPage() {
   const [documents, setDocuments] = useState([])
