@@ -10,7 +10,6 @@ import AccessibilityPanel from '@/components/common/AccessibilityPanel'
 const navLinks = [
   { href: '/', label: 'Beranda', icon: BookOpen },
   { href: '/upload', label: 'Upload', icon: Upload },
-  { href: '/history', label: 'Riwayat', icon: History },
 ]
 
 export default function Navbar() {
