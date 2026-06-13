@@ -73,16 +73,24 @@
   }
 
   /* Skip to content link */
-  .skip-to-content {
-    position: absolute;
-    top: -40px;
-    left: 0;
-    background: var(--color-primary);
-    color: white;
-    padding: 8px 16px;
-    text-decoration: none;
-    z-index: 100;
-  }
+ .skip-to-content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 8px 16px;
+  background: var(--color-primary);
+  color: white;
+  z-index: 100;
+  /* Sembunyikan total ke atas luar layar */
+  transform: translateY(-100%);
+  transition: transform 0.2s ease;
+}
+
+/* Muncul secara penuh hanya saat difokuskan menggunakan keyboard (tombol Tab) */
+.skip-to-content:focus-visible,
+.skip-to-content:focus {
+  transform: translateY(0);
+}
   
   .skip-to-content:focus {
     top: 0;

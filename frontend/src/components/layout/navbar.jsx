@@ -2,11 +2,13 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image' // Ditambahkan untuk mendukung logo gambar kustom
 import { usePathname } from 'next/navigation'
-import { BookOpen, Upload, History, Settings } from 'lucide-react'
+import { BookOpen, Upload, Settings } from 'lucide-react' // Mengeluarkan History icon karena sudah dihapus
 import { useState } from 'react'
 import AccessibilityPanel from '@/components/common/AccessibilityPanel'
 
+// Daftar navigasi utama - Bersih dari menu Riwayat
 const navLinks = [
   { href: '/', label: 'Beranda', icon: BookOpen },
   { href: '/upload', label: 'Upload', icon: Upload },
@@ -21,13 +23,21 @@ export default function Navbar() {
       <nav className="sticky top-0 z-50 bg-bg border-b border-secondary/20 transition-colors">
         <div className="max-w-container mx-auto px-4 sm:px-6">
           <div className="flex justify-between items-center min-h-[64px]">
-            <Link href="/" className="flex items-center gap-2 py-2">
-              <div className="w-10 h-10 bg-primary rounded-md flex items-center justify-center">
-                <span className="text-white font-bold text-xl">L</span>
-              </div>
-              <span className="font-semibold text-xl text-text">Lexi</span>
+            
+            {/* LOGO AREA - Menggunakan Image Komponen */}
+            <Link href="/" className="flex items-center gap-2 py-2 min-h-touch">
+              <Image 
+                src="/images/Logo.png" // Me-refer otomatis ke folder frontend/public/logo.png
+                alt="Lexi Logo"
+                width={50} // Ukuran pixel disesuaikan dengan tinggi navbar
+                height={50}
+                className="object-contain dark:invert transition-all" // dark:invert menjaga logo tetap kontras di mode gelap
+                priority
+              />
+              <span className="font-semibold text-xl text-text font-atkinson">Lexi</span>
             </Link>
 
+            {/* DESKTOP MENU */}
             <div className="hidden md:flex items-center gap-1">
               {navLinks.map(({ href, label, icon: Icon }) => (
                 <Link
@@ -43,6 +53,7 @@ export default function Navbar() {
                   <span>{label}</span>
                 </Link>
               ))}
+              
               <button
                 onClick={() => setShowAccessibility(true)}
                 className="px-4 py-2 rounded-md transition-colors min-h-touch flex items-center gap-2 text-text/80 hover:bg-primary/5"
@@ -53,7 +64,7 @@ export default function Navbar() {
               </button>
             </div>
 
-            {/* Mobile menu */}
+            {/* MOBILE MENU */}
             <div className="md:hidden flex gap-1">
               <button
                 onClick={() => setShowAccessibility(true)}
@@ -63,6 +74,7 @@ export default function Navbar() {
                 <Settings className="w-5 h-5" />
                 <span className="sr-only">Aksesibilitas</span>
               </button>
+              
               {navLinks.map(({ href, label, icon: Icon }) => (
                 <Link
                   key={href}
@@ -77,6 +89,7 @@ export default function Navbar() {
                 </Link>
               ))}
             </div>
+
           </div>
         </div>
       </nav>
