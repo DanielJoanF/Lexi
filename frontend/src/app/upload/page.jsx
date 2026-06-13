@@ -3,58 +3,107 @@
 
 import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import UploadZone from '@/components/upload/UploadZone'  // PERBAIKI: gunakan @/
-import CameraCapture from '@/components/upload/CameraCapture'  // PERBAIKI: gunakan @/
-import ImagePreview from '@/components/upload/ImagePreview'  // PERBAIKI: gunakan @/
-import LoadingSpinner from '@/components/common/LoadingSpinner'
+import UploadZone from '@/components/upload/UploadZone'
+import CameraCapture from '@/components/upload/CameraCapture'
+import FilePreview from '@/components/upload/FilePreview'
 import ProgressBar from '@/components/common/ProgressBar'
 import Button from '@/components/common/Button'
-import { useOCR } from '@/hooks/useOCR'
+import { useFileProcessor, SUPPORTED_TYPES, detectFileType } from '@/hooks/useFileProcessor'
+
+/**
+ * Label status progress berdasarkan tipe file dan persentase.
+ */
+function getProgressStatus(fileType, progress) {
+  if (fileType === SUPPORTED_TYPES.IMAGE) {
+    if (progress < 20) return 'Mendownload model bahasa...'
+    if (progress < 40) return 'Menginisialisasi OCR...'
+    if (progress < 70) return 'Mengekstrak teks dari gambar...'
+    return 'Menyelesaikan...'
+  }
+  if (fileType === SUPPORTED_TYPES.PDF) {
+    if (progress < 30) return 'Memuat dokumen PDF...'
+    if (progress < 70) return 'Mengekstrak teks per halaman...'
+    return 'Menyelesaikan...'
+  }
+  if (fileType === SUPPORTED_TYPES.DOCX) {
+    if (progress < 20) return 'Memuat file Word...'
+    if (progress < 60) return 'Membaca isi dokumen...'
+    return 'Menyelesaikan...'
+  }
+  return 'Memproses...'
+}
 
 export default function UploadPage() {
   const router = useRouter()
-  const [selectedImage, setSelectedImage] = useState(null)
-  const [showCamera, setShowCamera] = useState(false)
-  const [ocrProgress, setOcrProgress] = useState(0)
-  const [isProcessing, setIsProcessing] = useState(false)
-  const [ocrStatus, setOcrStatus] = useState('')
-  const { performOCR } = useOCR()
+  const { processFile } = useFileProcessor()
 
-  const handleFileSelect = useCallback((file) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setSelectedImage(e.target.result)
+  // selectedFile: { file: File, fileType: string, imagePreviewUrl: string|null }
+  const [selectedFile, setSelectedFile] = useState(null)
+  const [showCamera, setShowCamera] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [isProcessing, setIsProcessing] = useState(false)
+  const [statusText, setStatusText] = useState('')
+
+  // Dipanggil oleh UploadZone ketika user pilih file
+  const handleFileSelect = useCallback((file, fileType) => {
+    if (fileType === SUPPORTED_TYPES.IMAGE) {
+      // Buat preview URL untuk gambar
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        setSelectedFile({ file, fileType, imagePreviewUrl: e.target.result })
+      }
+      reader.readAsDataURL(file)
+    } else {
+      // PDF/DOCX: tidak perlu preview URL
+      setSelectedFile({ file, fileType, imagePreviewUrl: null })
     }
-    reader.readAsDataURL(file)
   }, [])
 
-  const handleCameraCapture = useCallback((imageData) => {
-    setSelectedImage(imageData)
+  // Dipanggil oleh CameraCapture
+  const handleCameraCapture = useCallback((imageDataUrl) => {
+    // Konversi data URL kamera menjadi File object
+    const blob = dataURLtoBlob(imageDataUrl)
+    const file = new File([blob], 'camera_capture.jpg', { type: 'image/jpeg' })
+    setSelectedFile({
+      file,
+      fileType: SUPPORTED_TYPES.IMAGE,
+      imagePreviewUrl: imageDataUrl,
+    })
     setShowCamera(false)
   }, [])
 
-  const handleProcessImage = async () => {
-    if (!selectedImage) return
+  const handleProcessFile = async () => {
+    if (!selectedFile) return
+    const { file, fileType, imagePreviewUrl } = selectedFile
 
     setIsProcessing(true)
-    setOcrProgress(0)
-    setOcrStatus('Membaca gambar...')
+    setProgress(0)
+    setStatusText(getProgressStatus(fileType, 0))
 
     try {
-      const result = await performOCR(selectedImage, (progress) => {
-        setOcrProgress(progress)
-        if (progress < 30) setOcrStatus('Membaca gambar...')
-        else if (progress < 70) setOcrStatus('Mengekstrak teks...')
-        else setOcrStatus('Menyelesaikan...')
+      const result = await processFile(file, imagePreviewUrl, fileType, (pct) => {
+        setProgress(pct)
+        setStatusText(getProgressStatus(fileType, pct))
       })
+
+      if (!result.text || result.text.trim().length === 0) {
+        setStatusText('')
+        alert('Tidak ada teks yang berhasil diekstrak. Coba file yang berbeda atau gunakan kamera untuk gambar.')
+        setIsProcessing(false)
+        return
+      }
 
       const tempDoc = {
         id: Date.now(),
         originalText: result.text,
         simplifiedText: null,
-        imagePreview: selectedImage,
+        imagePreview: fileType === SUPPORTED_TYPES.IMAGE ? imagePreviewUrl : null,
+        fileName: file.name,
+        fileType,
+        pageCount: result.pageCount || null,
+        confidence: result.confidence || null,
         createdAt: new Date().toISOString(),
-        status: 'processing'
+        status: 'processing',
       }
 
       const existing = JSON.parse(localStorage.getItem('sibaca_temp_doc') || '[]')
@@ -63,8 +112,9 @@ export default function UploadPage() {
 
       router.push(`/reader/${tempDoc.id}`)
     } catch (error) {
-      console.error('OCR Error:', error)
-      alert('Gagal memproses gambar. Silakan coba lagi.')
+      console.error('Process Error:', error)
+      setStatusText('')
+      alert(error.message || 'Gagal memproses file. Silakan coba lagi.')
     } finally {
       setIsProcessing(false)
     }
@@ -74,18 +124,26 @@ export default function UploadPage() {
     return <CameraCapture onCapture={handleCameraCapture} onClose={() => setShowCamera(false)} />
   }
 
+  const processButtonLabel = selectedFile
+    ? selectedFile.fileType === SUPPORTED_TYPES.IMAGE
+      ? '🖼 Proses Gambar'
+      : selectedFile.fileType === SUPPORTED_TYPES.PDF
+      ? '📄 Proses PDF'
+      : '📝 Proses Dokumen Word'
+    : 'Proses Dokumen'
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 md:py-12">
       <div className="text-center mb-8">
         <h1 className="text-3xl md:text-4xl font-bold text-[var(--color-text)] mb-3">
-          Upload Teks
+          Upload Dokumen
         </h1>
         <p className="text-[var(--color-text)]/70 text-lg">
-          Upload foto halaman buku atau dokumen yang ingin dibaca
+          Upload gambar, PDF, atau file Word untuk dibaca dan disederhanakan
         </p>
       </div>
 
-      {!selectedImage ? (
+      {!selectedFile ? (
         <div className="space-y-6">
           <UploadZone onFileSelect={handleFileSelect} />
           <div className="relative">
@@ -108,19 +166,34 @@ export default function UploadPage() {
         </div>
       ) : (
         <div className="space-y-6">
-          <ImagePreview imageUrl={selectedImage} onRemove={() => setSelectedImage(null)} />
-          
+          <FilePreview
+            file={selectedFile.file}
+            fileType={selectedFile.fileType}
+            imagePreviewUrl={selectedFile.imagePreviewUrl}
+            onRemove={() => setSelectedFile(null)}
+          />
+
           {isProcessing ? (
             <div className="space-y-4">
-              <ProgressBar progress={ocrProgress} label={ocrStatus} />
+              <ProgressBar progress={progress} label={statusText} />
             </div>
           ) : (
-            <Button onClick={handleProcessImage} size="lg" className="w-full">
-              Proses Gambar
+            <Button onClick={handleProcessFile} size="lg" className="w-full">
+              {processButtonLabel}
             </Button>
           )}
         </div>
       )}
     </div>
   )
+}
+
+// ─── Helper ───────────────────────────────────────────────
+function dataURLtoBlob(dataURL) {
+  const [header, data] = dataURL.split(',')
+  const mime = header.match(/:(.*?);/)[1]
+  const binary = atob(data)
+  const array = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) array[i] = binary.charCodeAt(i)
+  return new Blob([array], { type: mime })
 }

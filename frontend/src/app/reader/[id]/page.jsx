@@ -3,30 +3,34 @@
 
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
-import TextReader from '../components/reader/TextReader'
-import AccessibilityToolbar from '../components/reader/AccessibilityToolbar'
-import SummaryCard from '../components/reader/SummaryCard'
-import LoadingSpinner from '../components/common/LoadingSpinner'
-import { useAccessibility } from '../context/AccessibilityContext'
 import axios from 'axios'
+import TextReader from '@/components/reader/TextReader'
+import AccessibilityToolbar from '@/components/reader/AccessibilityToolbar'
+import SummaryCard from '@/components/reader/SummaryCard'
+import LoadingSpinner from '@/components/common/LoadingSpinner'
+import { useAccessibility } from '@/context/AccessibilityContext'
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
 
 export default function ReaderPage() {
   const { id } = useParams()
   const [document, setDocument] = useState(null)
   const [simplifiedText, setSimplifiedText] = useState(null)
+  const [summary, setSummary] = useState([])
+  const [difficultWords, setDifficultWords] = useState([])
   const [isSimplifying, setIsSimplifying] = useState(false)
   const [showSummary, setShowSummary] = useState(false)
   const { settings } = useAccessibility()
 
   useEffect(() => {
-    // Load document from localStorage
     const docs = JSON.parse(localStorage.getItem('sibaca_temp_doc') || '[]')
     const found = docs.find(d => d.id === parseInt(id))
     if (found) {
       setDocument(found)
-      if (found.simplifiedText) {
-        setSimplifiedText(found.simplifiedText)
-      }
+      // Load hasil AI jika sudah pernah disimpan
+      if (found.simplifiedText) setSimplifiedText(found.simplifiedText)
+      if (found.summary) setSummary(found.summary)
+      if (found.difficultWords) setDifficultWords(found.difficultWords)
     }
   }, [id])
 
@@ -35,22 +39,31 @@ export default function ReaderPage() {
 
     setIsSimplifying(true)
     try {
-      // Simulasi API call - ganti dengan endpoint real nanti
-      await new Promise(resolve => setTimeout(resolve, 2000))
-      
-      // Simulasi hasil simplifikasi
-      const simplified = `[Disederhanakan] ${document.originalText.substring(0, 500)}...`
+      // Panggil endpoint Gemini API backend yang sesungguhnya
+      const response = await axios.post(`${API_URL}/api/text/simplify`, {
+        text: document.originalText,
+        language: 'id',
+      })
+
+      const { simplifiedText: simplified, summary: aiSummary, difficultWords: aiWords } = response.data.data
+
+      // Simpan semua hasil AI ke state
       setSimplifiedText(simplified)
-      
-      // Update document
+      setSummary(aiSummary || [])
+      setDifficultWords(aiWords || [])
+
+      // Persisten ke localStorage agar tidak perlu proses ulang saat refresh
       const docs = JSON.parse(localStorage.getItem('sibaca_temp_doc') || '[]')
-      const updated = docs.map(d => 
-        d.id === parseInt(id) ? { ...d, simplifiedText: simplified, status: 'completed' } : d
+      const updated = docs.map(d =>
+        d.id === parseInt(id)
+          ? { ...d, simplifiedText: simplified, summary: aiSummary, difficultWords: aiWords, status: 'completed' }
+          : d
       )
       localStorage.setItem('sibaca_temp_doc', JSON.stringify(updated))
     } catch (error) {
       console.error('Simplify error:', error)
-      alert('Gagal menyederhanakan teks. Silakan coba lagi.')
+      const msg = error.response?.data?.message || error.message || 'Gagal menyederhanakan teks.'
+      alert(`⚠ ${msg}\n\nPastikan server backend berjalan di port 5000.`)
     } finally {
       setIsSimplifying(false)
     }
@@ -69,43 +82,53 @@ export default function ReaderPage() {
   return (
     <div className={`min-h-screen ${settings.theme === 'high-contrast' ? 'high-contrast' : ''}`}>
       <AccessibilityToolbar />
-      
+
       <div className="max-w-4xl mx-auto px-4 py-6 pb-24">
         {/* Header */}
         <div className="mb-6 flex flex-wrap justify-between items-center gap-4">
           <h1 className="text-xl font-semibold text-[var(--color-text)]">
-            Dokumen {new Date(document.createdAt).toLocaleDateString('id-ID')}
+            {document.fileName
+              ? document.fileName
+              : `Dokumen ${new Date(document.createdAt).toLocaleDateString('id-ID')}`}
           </h1>
-          <div className="flex gap-3">
-            {!simplifiedText && document.status !== 'processing' && (
+          <div className="flex gap-3 flex-wrap">
+            {!simplifiedText && (
               <button
                 onClick={handleSimplify}
                 disabled={isSimplifying}
-                className="px-4 py-2 bg-[var(--color-primary)] text-white rounded-md hover:bg-[var(--color-primary)]/90 transition disabled:opacity-50 min-h-touch"
+                className="px-4 py-2 bg-[var(--color-primary)] text-white rounded-md hover:bg-[var(--color-primary)]/90 transition disabled:opacity-50 min-h-[44px] flex items-center gap-2"
               >
-                {isSimplifying ? 'Memproses...' : '🔍 Sederhanakan Teks'}
+                {isSimplifying ? (
+                  <>
+                    <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Menyederhanakan...
+                  </>
+                ) : '🔍 Sederhanakan Teks'}
               </button>
             )}
-            <button
-              onClick={() => setShowSummary(!showSummary)}
-              className="px-4 py-2 bg-[var(--color-primary)]/10 text-[var(--color-primary)] rounded-md hover:bg-[var(--color-primary)]/20 transition min-h-touch"
-            >
-              {showSummary ? 'Sembunyikan Ringkasan' : '📋 Lihat Ringkasan'}
-            </button>
+            {(summary.length > 0 || simplifiedText) && (
+              <button
+                onClick={() => setShowSummary(!showSummary)}
+                className="px-4 py-2 bg-[var(--color-primary)]/10 text-[var(--color-primary)] rounded-md hover:bg-[var(--color-primary)]/20 transition min-h-[44px]"
+              >
+                {showSummary ? 'Sembunyikan Ringkasan' : '📋 Lihat Ringkasan'}
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Summary Card */}
-        {showSummary && displayText && (
+        {/* Summary Card — menggunakan data summary dari Gemini */}
+        {showSummary && summary.length > 0 && (
           <div className="mb-6">
-            <SummaryCard text={displayText} />
+            <SummaryCard summary={summary} difficultWords={difficultWords} />
           </div>
         )}
 
-        {/* Text Reader */}
-        <TextReader 
+        {/* Text Reader — meneruskan difficultWords dari Gemini */}
+        <TextReader
           text={displayText}
-          isLoading={isSimplifying && !simplifiedText}
+          isLoading={isSimplifying}
+          difficultWords={difficultWords}
         />
       </div>
     </div>

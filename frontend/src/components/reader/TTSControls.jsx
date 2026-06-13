@@ -8,11 +8,11 @@ import { useAccessibility } from '@/context/AccessibilityContext'
 export default function TTSControls({ text, onWordBoundary }) {
   const { settings } = useAccessibility()
   const [isPlaying, setIsPlaying] = useState(false)
+  const [isPaused, setIsPaused] = useState(false)
   const utteranceRef = useRef(null)
   const [isSpeechSupported, setIsSpeechSupported] = useState(true)
 
   useEffect(() => {
-    // Check if speech synthesis is supported
     if (!window.speechSynthesis) {
       setIsSpeechSupported(false)
     }
@@ -22,53 +22,66 @@ export default function TTSControls({ text, onWordBoundary }) {
     if (window.speechSynthesis) {
       window.speechSynthesis.cancel()
       setIsPlaying(false)
+      setIsPaused(false)
+      if (onWordBoundary) onWordBoundary(null)
     }
-  }, [])
+  }, [onWordBoundary])
+
+  const pauseSpeech = useCallback(() => {
+    if (window.speechSynthesis && isPlaying) {
+      window.speechSynthesis.pause()
+      setIsPaused(true)
+      setIsPlaying(false)
+    }
+  }, [isPlaying])
+
+  const resumeSpeech = useCallback(() => {
+    if (window.speechSynthesis && isPaused) {
+      window.speechSynthesis.resume()
+      setIsPaused(false)
+      setIsPlaying(true)
+    }
+  }, [isPaused])
 
   const startSpeech = useCallback(() => {
     if (!text || !window.speechSynthesis) return
 
     stopSpeech()
-    
+
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.lang = 'id-ID'
     utterance.rate = settings.ttsSpeed
     utterance.pitch = 1.0
-    
+
     utterance.onboundary = (event) => {
       if (event.name === 'word' && onWordBoundary) {
-        const words = text.split(/\s+/)
-        let charCount = 0
-        let wordIndex = 0
-        for (let i = 0; i < words.length; i++) {
-          if (event.charIndex >= charCount && event.charIndex < charCount + words[i].length + 1) {
-            wordIndex = i
-            break
-          }
-          charCount += words[i].length + 1
-        }
-        onWordBoundary(words[wordIndex])
+        // Ekstrak kata yang sedang dibaca dari charIndex
+        const slice = text.slice(event.charIndex)
+        const match = slice.match(/^[\w''-]+/)
+        if (match) onWordBoundary(match[0])
       }
     }
-    
+
     utterance.onend = () => {
       setIsPlaying(false)
+      setIsPaused(false)
       if (onWordBoundary) onWordBoundary(null)
     }
-    
-    utterance.onerror = () => {
+
+    utterance.onerror = (e) => {
+      if (e.error !== 'interrupted') console.error('TTS error:', e.error)
       setIsPlaying(false)
+      setIsPaused(false)
     }
-    
+
     utteranceRef.current = utterance
     window.speechSynthesis.speak(utterance)
     setIsPlaying(true)
+    setIsPaused(false)
   }, [text, settings.ttsSpeed, stopSpeech, onWordBoundary])
 
   useEffect(() => {
-    return () => {
-      stopSpeech()
-    }
+    return () => { stopSpeech() }
   }, [stopSpeech])
 
   if (!isSpeechSupported) {
@@ -80,26 +93,53 @@ export default function TTSControls({ text, onWordBoundary }) {
   }
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 bg-[var(--color-bg)] rounded-lg shadow-lg border border-[var(--color-secondary)]/20 p-2 flex gap-2">
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 bg-[var(--color-bg)] rounded-xl shadow-lg border border-[var(--color-secondary)]/20 p-2 flex items-center gap-2">
+      {/* Play */}
+      {!isPaused ? (
+        <button
+          onClick={startSpeech}
+          disabled={isPlaying}
+          className={`p-3 rounded-lg transition min-h-[44px] min-w-[44px] flex items-center justify-center ${
+            isPlaying
+              ? 'bg-[var(--color-primary)]/20 text-[var(--color-primary)] cursor-default'
+              : 'bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90'
+          }`}
+          aria-label="Mulai membacakan"
+        >
+          <Play className="w-5 h-5" />
+        </button>
+      ) : (
+        /* Resume */
+        <button
+          onClick={resumeSpeech}
+          className="p-3 rounded-lg bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition min-h-[44px] min-w-[44px] flex items-center justify-center"
+          aria-label="Lanjutkan membacakan"
+        >
+          <Play className="w-5 h-5" />
+        </button>
+      )}
+
+      {/* Pause */}
       <button
-        onClick={startSpeech}
-        disabled={isPlaying}
-        className={`p-3 rounded-md transition min-h-touch ${
-          isPlaying 
-            ? 'bg-green-100 text-green-600' 
-            : 'bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90'
+        onClick={pauseSpeech}
+        disabled={!isPlaying}
+        className={`p-3 rounded-lg transition min-h-[44px] min-w-[44px] flex items-center justify-center ${
+          !isPlaying
+            ? 'bg-[var(--color-secondary)]/10 text-[var(--color-secondary)] cursor-not-allowed opacity-50'
+            : 'bg-amber-100 text-amber-700 hover:bg-amber-200'
         }`}
-        aria-label="Mulai membacakan"
+        aria-label="Jeda membacakan"
       >
-        <Play className="w-5 h-5" />
+        <Pause className="w-5 h-5" />
       </button>
-      
+
+      {/* Stop */}
       <button
         onClick={stopSpeech}
-        disabled={!isPlaying}
-        className={`p-3 rounded-md transition min-h-touch ${
-          !isPlaying 
-            ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
+        disabled={!isPlaying && !isPaused}
+        className={`p-3 rounded-lg transition min-h-[44px] min-w-[44px] flex items-center justify-center ${
+          !isPlaying && !isPaused
+            ? 'bg-[var(--color-secondary)]/10 text-[var(--color-secondary)] cursor-not-allowed opacity-50'
             : 'bg-red-100 text-red-600 hover:bg-red-200'
         }`}
         aria-label="Berhenti membacakan"
@@ -107,10 +147,13 @@ export default function TTSControls({ text, onWordBoundary }) {
         <Square className="w-5 h-5" />
       </button>
 
-      {isPlaying && (
-        <div className="flex items-center gap-2 ml-2">
-          <Volume2 className="w-4 h-4 text-[var(--color-primary)] animate-pulse" />
-          <span className="text-sm text-[var(--color-text)]/70">Membacakan...</span>
+      {/* Status */}
+      {(isPlaying || isPaused) && (
+        <div className="flex items-center gap-2 ml-1 pr-1">
+          <Volume2 className={`w-4 h-4 text-[var(--color-primary)] ${isPlaying ? 'animate-pulse' : 'opacity-40'}`} />
+          <span className="text-sm text-[var(--color-text)]/70">
+            {isPaused ? 'Dijeda' : 'Membacakan...'}
+          </span>
         </div>
       )}
     </div>
