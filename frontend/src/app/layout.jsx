@@ -1,8 +1,10 @@
 // src/app/layout.jsx
 import { AccessibilityProvider } from '@/context/AccessibilityContext'
-import Navbar from '@/components/layout/navbar'
-import Footer from '@/components/layout/footer'
+import { ChatProvider } from '@/context/ChatContext'
+import Navbar from '@/components/layout/Navbar'
+import Footer from '@/components/layout/Footer'
 import SkipToContent from '@/components/common/SkipToContent'
+import ChatWindowPortal from '@/components/chat/ChatWindowPortal'
 import './globals.css'
 
 export const metadata = {
@@ -27,12 +29,16 @@ export default function RootLayout({ children }) {
       </head>
       <body className="min-h-screen flex flex-col">
         <AccessibilityProvider>
-          <SkipToContent />
-          <Navbar />
-          <main id="main-content" className="flex-grow" tabIndex={-1}>
-            {children}
-          </main>
-          <Footer />
+          <ChatProvider>
+            <SkipToContent />
+            <Navbar />
+            <main id="main-content" className="flex-grow" tabIndex={-1}>
+              {children}
+            </main>
+            <Footer />
+            {/* ChatWindow dirender di sini agar satu tree dengan semua halaman */}
+            <ChatWindowPortal />
+          </ChatProvider>
         </AccessibilityProvider>
       </body>
     </html>

@@ -3,13 +3,14 @@
 
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
-import { FileText, Sparkles, BookOpen } from 'lucide-react'
+import { MessageCircle } from 'lucide-react'
 import axios from 'axios'
 import TextReader from '@/components/reader/TextReader'
 import AccessibilityToolbar from '@/components/reader/AccessibilityToolbar'
 import SummaryCard from '@/components/reader/SummaryCard'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import { useAccessibility } from '@/context/AccessibilityContext'
+import { useChat } from '@/context/ChatContext'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
 
@@ -22,6 +23,7 @@ export default function ReaderPage() {
   const [isSimplifying, setIsSimplifying] = useState(false)
   const [showSummary, setShowSummary] = useState(false)
   const { settings } = useAccessibility()
+  const { openChat } = useChat()
 
   useEffect(() => {
     const docs = JSON.parse(localStorage.getItem('sibaca_temp_doc') || '[]')
@@ -115,6 +117,16 @@ export default function ReaderPage() {
                 {showSummary ? 'Sembunyikan Ringkasan' : '📋 Lihat Ringkasan'}
               </button>
             )}
+
+            {/* Tombol buka chatbot dengan konteks teks aktif */}
+            <button
+              onClick={() => openChat(displayText)}
+              className="px-4 py-2 bg-green-100 text-green-700 rounded-md hover:bg-green-200 transition min-h-[44px] flex items-center gap-2"
+              aria-label="Tanya Lexi tentang teks ini"
+            >
+              <MessageCircle className="w-4 h-4" />
+              Tanya Lexi
+            </button>
           </div>
         </div>
 
