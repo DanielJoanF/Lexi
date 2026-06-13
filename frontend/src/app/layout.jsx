@@ -1,8 +1,8 @@
 // src/app/layout.jsx
 import { AccessibilityProvider } from '@/context/AccessibilityContext'
 import { ChatProvider } from '@/context/ChatContext'
-import Navbar from '@/components/layout/Navbar'
-import Footer from '@/components/layout/Footer'
+import Navbar from '@/components/layout/navbar'
+import Footer from '@/components/layout/footer'
 import SkipToContent from '@/components/common/SkipToContent'
 import ChatWindowPortal from '@/components/chat/ChatWindowPortal'
 import './globals.css'
