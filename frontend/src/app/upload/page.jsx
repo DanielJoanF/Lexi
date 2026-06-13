@@ -5,6 +5,7 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import {
   Upload, CheckCircle2, MessageCircle, Send, Loader2,
   RotateCcw, BookOpen, ChevronDown, ChevronUp, Lightbulb,
+  Volume2, Square,
 } from 'lucide-react'
 import axios from 'axios'
 import UploadZone from '@/components/upload/UploadZone'
@@ -52,11 +53,76 @@ function dataURLtoBlob(dataURL) {
 
 // ─── Sub-components ────────────────────────────────────────────────────────────
 
+// ─── Hook TTS ─────────────────────────────────────────────────────────────────
+
+/**
+ * useTTS — Hook sederhana untuk Text-to-Speech menggunakan Web Speech API.
+ * Mendukung banyak seksi — hanya satu seksi yang bisa berbicara di satu waktu.
+ */
+function useTTS() {
+  const [activeSectionId, setActiveSectionId] = useState(null)
+
+  const speak = (text, sectionId) => {
+    if (!window.speechSynthesis) return
+    // Jika seksi yang sama sedang berbicara, hentikan
+    if (activeSectionId === sectionId) {
+      window.speechSynthesis.cancel()
+      setActiveSectionId(null)
+      return
+    }
+    // Hentikan yang sedang berjalan, mulai yang baru
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = 'id-ID'
+    utterance.rate = 0.9
+    utterance.onend = () => setActiveSectionId(null)
+    utterance.onerror = () => setActiveSectionId(null)
+    window.speechSynthesis.speak(utterance)
+    setActiveSectionId(sectionId)
+  }
+
+  const stop = () => {
+    window.speechSynthesis?.cancel()
+    setActiveSectionId(null)
+  }
+
+  // Bersihkan saat komponen unmount
+  useEffect(() => { return () => { window.speechSynthesis?.cancel() } }, [])
+
+  return { speak, stop, activeSectionId }
+}
+
+/**
+ * TTSButton — Tombol putar/berhenti kecil untuk setiap seksi.
+ */
+function TTSButton({ text, sectionId, activeSectionId, onSpeak }) {
+  const isActive = activeSectionId === sectionId
+  return (
+    <button
+      onClick={() => onSpeak(text, sectionId)}
+      className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg transition font-medium ${
+        isActive
+          ? 'bg-amber-100 text-amber-700 hover:bg-amber-200'
+          : 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] hover:bg-[var(--color-primary)]/20'
+      }`}
+      aria-label={isActive ? 'Berhenti membaca' : 'Dengarkan'}
+      title={isActive ? 'Berhenti membaca' : 'Dengarkan teks ini'}
+    >
+      {isActive
+        ? <Square className="w-3 h-3 fill-current" />
+        : <Volume2 className="w-3 h-3" />
+      }
+      {isActive ? 'Berhenti' : 'Dengarkan'}
+    </button>
+  )
+}
+
 /**
  * Fase 3: Tampilan hasil + chat terintegrasi
  */
 function ResultsView({ fileName, simplifiedText, summary, difficultWords, onReset }) {
   const { settings } = useAccessibility()
+  const { speak, activeSectionId } = useTTS()
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
@@ -147,9 +213,17 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
             {/* Poin-poin kunci */}
             {summary.length > 0 && (
               <div className="bg-[var(--color-bg)] rounded-2xl border border-[var(--color-secondary)]/20 shadow-sm overflow-hidden">
-                <div className="px-5 py-4 border-b border-[var(--color-secondary)]/10 flex items-center gap-2">
-                  <Lightbulb className="w-5 h-5 text-[var(--color-primary)]" />
-                  <h2 className="font-semibold text-[var(--color-text)]">Poin-Poin Penting</h2>
+                <div className="px-5 py-4 border-b border-[var(--color-secondary)]/10 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Lightbulb className="w-5 h-5 text-[var(--color-primary)]" />
+                    <h2 className="font-semibold text-[var(--color-text)]">Poin-Poin Penting</h2>
+                  </div>
+                  <TTSButton
+                    text={summary.map((p, i) => `Poin ${i + 1}. ${p}`).join('. ')}
+                    sectionId="summary"
+                    activeSectionId={activeSectionId}
+                    onSpeak={speak}
+                  />
                 </div>
                 <ul className="px-5 py-4 space-y-3">
                   {summary.map((point, idx) => (
@@ -167,11 +241,17 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
             {/* Kata sulit */}
             {difficultWords.length > 0 && (
               <div className="bg-[var(--color-bg)] rounded-2xl border border-[var(--color-secondary)]/20 shadow-sm overflow-hidden">
-                <div className="px-5 py-4 border-b border-[var(--color-secondary)]/10">
+                <div className="px-5 py-4 border-b border-[var(--color-secondary)]/10 flex items-center justify-between gap-2">
                   <h2 className="font-semibold text-[var(--color-text)] flex items-center gap-2">
                     <BookOpen className="w-4 h-4 text-[var(--color-primary)]" />
                     Kosakata Sulit
                   </h2>
+                  <TTSButton
+                    text={difficultWords.map(({ word, definition }) => `${word}: ${definition}`).join('. ')}
+                    sectionId="vocab"
+                    activeSectionId={activeSectionId}
+                    onSpeak={speak}
+                  />
                 </div>
                 <div className="px-5 py-4 grid gap-2 sm:grid-cols-2">
                   {difficultWords.map(({ word, definition }, idx) => (
@@ -189,19 +269,27 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
 
             {/* Teks yang disederhanakan (collapsible) */}
             <div className="bg-[var(--color-bg)] rounded-2xl border border-[var(--color-secondary)]/20 shadow-sm overflow-hidden">
-              <button
-                onClick={() => setShowFullText(!showFullText)}
-                className="w-full px-5 py-4 flex items-center justify-between border-b border-[var(--color-secondary)]/10 hover:bg-[var(--color-secondary)]/5 transition"
-              >
-                <span className="font-semibold text-[var(--color-text)] flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-[var(--color-primary)]" />
-                  Teks yang Disederhanakan
-                </span>
-                {showFullText
-                  ? <ChevronUp className="w-4 h-4 text-[var(--color-text)]/50" />
-                  : <ChevronDown className="w-4 h-4 text-[var(--color-text)]/50" />
-                }
-              </button>
+              <div className="px-5 py-4 flex items-center justify-between border-b border-[var(--color-secondary)]/10">
+                <button
+                  onClick={() => setShowFullText(!showFullText)}
+                  className="flex items-center gap-2 hover:opacity-75 transition"
+                >
+                  <span className="font-semibold text-[var(--color-text)] flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-[var(--color-primary)]" />
+                    Teks yang Disederhanakan
+                  </span>
+                  {showFullText
+                    ? <ChevronUp className="w-4 h-4 text-[var(--color-text)]/50" />
+                    : <ChevronDown className="w-4 h-4 text-[var(--color-text)]/50" />
+                  }
+                </button>
+                <TTSButton
+                  text={simplifiedText}
+                  sectionId="fulltext"
+                  activeSectionId={activeSectionId}
+                  onSpeak={speak}
+                />
+              </div>
               {showFullText && (
                 <div
                   className="px-5 py-4 text-[var(--color-text)] leading-relaxed"
