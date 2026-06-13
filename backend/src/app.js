@@ -5,7 +5,10 @@ import errorHandler from './middleware/errorHandler.js';
 import textRoutes from './routes/textRoutes.js';
 import documentRoutes from './routes/documentRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
+<<<<<<< HEAD
 import adminRoutes from './routes/adminRoutes.js';
+=======
+>>>>>>> origin/feat/updateChatbot
 
 const app = express();
 

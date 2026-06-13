@@ -2,18 +2,18 @@
 'use client'
 
 import Link from 'next/link'
-import { 
-  Upload, 
-  Volume2, 
-  ArrowRight, 
-  Sparkles, 
-  Camera, 
-  Bot, 
-  Type, 
-  Search, 
-  Contrast, 
-  BookOpen, 
-  CheckCircle2 
+import {
+  Upload,
+  Volume2,
+  ArrowRight,
+  Sparkles,
+  Camera,
+  Bot,
+  Type,
+  Search,
+  Contrast,
+  BookOpen,
+  CheckCircle2
 } from 'lucide-react'
 import Button from '@/components/common/Button'
 import Card from '@/components/common/Card'
@@ -95,11 +95,11 @@ export default function HomePage() {
             Ubah foto buku, PDF, atau dokumen Word menjadi teks yang lebih mudah dibaca —
             dengan AI penyederhanaan bahasa, font khusus disleksia, and fitur baca nyaring.
           </p>
-          
+
           <p className="text-md text-text/60 max-w-xl mx-auto mb-10">
             Dirancang khusus untuk membantu anak dengan disleksia, low vision, ADHD, dan mereka yang butuh lingkungan membaca minim distraksi.
           </p>
-          
+
           <div className="flex flex-wrap justify-center gap-4">
             <Link href="/upload">
               <Button size="lg" className="group gap-2">
