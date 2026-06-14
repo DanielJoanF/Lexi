@@ -60,59 +60,135 @@ function dataURLtoBlob(dataURL) {
  * Mendukung banyak seksi — hanya satu seksi yang bisa berbicara di satu waktu.
  */
 function useTTS() {
+  const { settings } = useAccessibility()
   const [activeSectionId, setActiveSectionId] = useState(null)
+  const activeTextRef = useRef(null)
+  const activeSectionIdRef = useRef(null)
+  const utteranceRef = useRef(null)
+  const charOffsetRef = useRef(0)  // posisi karakter absolut terakhir yang terbaca
 
-  const speak = (text, sectionId) => {
-    if (!window.speechSynthesis) return
-    // Jika seksi yang sama sedang berbicara, hentikan
-    if (activeSectionId === sectionId) {
-      window.speechSynthesis.cancel()
+  // Batalkan utterance aktif TANPA memicu handler-nya
+  const cancelSilently = useCallback(() => {
+    if (utteranceRef.current) {
+      utteranceRef.current.onboundary = null
+      utteranceRef.current.onend = null
+      utteranceRef.current.onerror = null
+      utteranceRef.current = null
+    }
+    window.speechSynthesis?.cancel()
+  }, [])
+
+  /**
+   * playUtterance — Mainkan teks mulai dari `startOffset`.
+   * onboundary selalu meng-update charOffsetRef ke posisi absolut teks asli.
+   */
+  const playUtterance = useCallback((text, sectionId, speed, startOffset = 0) => {
+    const slicedText = text.slice(startOffset)
+    if (!slicedText.trim()) return
+
+    const utterance = new SpeechSynthesisUtterance(slicedText)
+    utterance.lang = 'id-ID'
+    utterance.rate = speed ?? 1.0
+
+    utterance.onboundary = (event) => {
+      if (event.name === 'word') {
+        // Simpan posisi absolut di teks asli
+        charOffsetRef.current = startOffset + event.charIndex
+      }
+    }
+
+    utterance.onend = () => {
       setActiveSectionId(null)
+      activeSectionIdRef.current = null
+      activeTextRef.current = null
+      utteranceRef.current = null
+      charOffsetRef.current = 0
+    }
+    utterance.onerror = (e) => {
+      if (e.error === 'interrupted') return
+      setActiveSectionId(null)
+      activeSectionIdRef.current = null
+      activeTextRef.current = null
+      utteranceRef.current = null
+      charOffsetRef.current = 0
+    }
+    utteranceRef.current = utterance
+    window.speechSynthesis.speak(utterance)
+  }, [])
+
+  const speak = useCallback((text, sectionId) => {
+    if (!window.speechSynthesis) return
+    if (activeSectionIdRef.current === sectionId) {
+      cancelSilently()
+      setActiveSectionId(null)
+      activeSectionIdRef.current = null
+      activeTextRef.current = null
+      charOffsetRef.current = 0
       return
     }
-    // Hentikan yang sedang berjalan, mulai yang baru
-    window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.lang = 'id-ID'
-    utterance.rate = 0.9
-    utterance.onend = () => setActiveSectionId(null)
-    utterance.onerror = () => setActiveSectionId(null)
-    window.speechSynthesis.speak(utterance)
+    cancelSilently()
+    charOffsetRef.current = 0  // mulai dari awal saat memulai seksi baru
+    const speed = settings.ttsSpeed ?? 1.0
+    playUtterance(text, sectionId, speed, 0)
     setActiveSectionId(sectionId)
-  }
+    activeSectionIdRef.current = sectionId
+    activeTextRef.current = text
+  }, [settings.ttsSpeed, cancelSilently, playUtterance])
 
-  const stop = () => {
-    window.speechSynthesis?.cancel()
+  const stop = useCallback(() => {
+    cancelSilently()
     setActiveSectionId(null)
-  }
+    activeSectionIdRef.current = null
+    activeTextRef.current = null
+    charOffsetRef.current = 0
+  }, [cancelSilently])
+
+  // Saat kecepatan berubah: lanjutkan dari posisi terakhir, bukan dari awal
+  useEffect(() => {
+    if (activeSectionIdRef.current && activeTextRef.current) {
+      const text = activeTextRef.current
+      const sectionId = activeSectionIdRef.current
+      const offset = charOffsetRef.current  // posisi terakhir yang terbaca
+      cancelSilently()
+      playUtterance(text, sectionId, settings.ttsSpeed ?? 1.0, offset)
+      // activeSectionId state TIDAK diubah — tombol tetap menampilkan "Berhenti"
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.ttsSpeed])
 
   // Bersihkan saat komponen unmount
-  useEffect(() => { return () => { window.speechSynthesis?.cancel() } }, [])
+  useEffect(() => { return () => { cancelSilently() } }, [cancelSilently])
 
   return { speak, stop, activeSectionId }
 }
 
 /**
- * TTSButton — Tombol putar/berhenti kecil untuk setiap seksi.
+ * TTSButton — Tombol putar/berhenti eye-catching untuk setiap seksi.
  */
 function TTSButton({ text, sectionId, activeSectionId, onSpeak }) {
   const isActive = activeSectionId === sectionId
   return (
     <button
       onClick={() => onSpeak(text, sectionId)}
-      className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg transition font-medium ${
-        isActive
-          ? 'bg-amber-100 text-amber-700 hover:bg-amber-200'
-          : 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] hover:bg-[var(--color-primary)]/20'
-      }`}
+      className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all duration-200 font-semibold text-sm shadow-sm ${isActive
+          ? 'bg-amber-500 text-white shadow-amber-400/40 shadow-md scale-105'
+          : 'bg-gradient-to-r from-[var(--color-primary)] to-blue-500 text-white hover:shadow-[var(--color-primary)]/40 hover:shadow-md hover:scale-105'
+        }`}
       aria-label={isActive ? 'Berhenti membaca' : 'Dengarkan'}
       title={isActive ? 'Berhenti membaca' : 'Dengarkan teks ini'}
     >
-      {isActive
-        ? <Square className="w-3 h-3 fill-current" />
-        : <Volume2 className="w-3 h-3" />
-      }
-      {isActive ? 'Berhenti' : 'Dengarkan'}
+      {isActive ? (
+        <>
+          <Square className="w-3.5 h-3.5 fill-current" />
+          <span>Berhenti</span>
+          <span className="inline-block w-2 h-2 rounded-full bg-white animate-pulse" />
+        </>
+      ) : (
+        <>
+          <Volume2 className="w-3.5 h-3.5" />
+          <span>Dengarkan</span>
+        </>
+      )}
     </button>
   )
 }
@@ -126,7 +202,7 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      content: `Dokumen "${fileName}" sudah berhasil diproses! 🎉\n\nAku sudah membaca dan meringkas isinya. Apa yang ingin kamu tanyakan tentang materi ini?`,
+      content: `Dokumen "${fileName}" sudah berhasil diproses! \n\nAku sudah membaca dan meringkas isinya. Apa yang ingin kamu tanyakan tentang materi ini?`,
     },
   ])
   const [input, setInput] = useState('')
@@ -225,7 +301,7 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
                     onSpeak={speak}
                   />
                 </div>
-                <ul className="px-5 py-4 space-y-3">
+                <ul className="reader-content px-5 py-4 space-y-3">
                   {summary.map((point, idx) => (
                     <li key={idx} className="flex gap-3 items-start">
                       <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[var(--color-primary)] text-white text-xs flex items-center justify-center font-bold mt-0.5">
@@ -253,7 +329,7 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
                     onSpeak={speak}
                   />
                 </div>
-                <div className="px-5 py-4 grid gap-2 sm:grid-cols-2">
+                <div className="reader-content px-5 py-4 grid gap-2 sm:grid-cols-2">
                   {difficultWords.map(({ word, definition }, idx) => (
                     <div
                       key={idx}
@@ -292,8 +368,7 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
               </div>
               {showFullText && (
                 <div
-                  className="px-5 py-4 text-[var(--color-text)] leading-relaxed"
-                  style={{ fontSize: `${fontSize}px` }}
+                  className="reader-content px-5 py-4 text-[var(--color-text)] leading-relaxed"
                 >
                   {simplifiedText.split(/\n+/).map((para, idx) => (
                     para.trim() ? <p key={idx} className="mb-4">{para.trim()}</p> : null
@@ -332,11 +407,10 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
                       </div>
                     )}
                     <div
-                      className={`max-w-[85%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
-                        msg.role === 'assistant'
-                          ? 'bg-[var(--color-primary)]/10 text-[var(--color-text)] rounded-tl-sm'
-                          : 'bg-[var(--color-primary)] text-white rounded-tr-sm'
-                      }`}
+                      className={`chat-response max-w-[85%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${msg.role === 'assistant'
+                        ? 'bg-[var(--color-primary)]/10 text-[var(--color-text)] rounded-tl-sm'
+                        : 'bg-[var(--color-primary)] text-white rounded-tr-sm'
+                        }`}
                       style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
                     >
                       {msg.content}
@@ -634,17 +708,15 @@ export default function UploadPage() {
               { label: 'Menyiapkan sesi tanya-jawab', done: progress >= 100 },
             ].map((step, idx) => (
               <div key={idx} className="flex items-center gap-3">
-                <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${
-                  step.done ? 'bg-green-500' : 'bg-[var(--color-secondary)]/20'
-                }`}>
+                <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${step.done ? 'bg-green-500' : 'bg-[var(--color-secondary)]/20'
+                  }`}>
                   {step.done
                     ? <CheckCircle2 className="w-3.5 h-3.5 text-white" />
                     : <div className="w-2 h-2 rounded-full bg-[var(--color-secondary)]/40" />
                   }
                 </div>
-                <span className={`text-sm transition-colors ${
-                  step.done ? 'text-[var(--color-text)]' : 'text-[var(--color-text)]/40'
-                }`}>
+                <span className={`text-sm transition-colors ${step.done ? 'text-[var(--color-text)]' : 'text-[var(--color-text)]/40'
+                  }`}>
                   {step.label}
                 </span>
               </div>

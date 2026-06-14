@@ -21,7 +21,7 @@ function MessageBubble({ message }) {
         </div>
       )}
       <div
-        className={`max-w-[80%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${isBot
+        className={`chat-response max-w-[80%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${isBot
             ? 'bg-[var(--color-primary)]/10 text-[var(--color-text)] rounded-tl-sm'
             : 'bg-[var(--color-primary)] text-white rounded-tr-sm'
           }`}

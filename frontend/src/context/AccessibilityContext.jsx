@@ -76,10 +76,12 @@ export function AccessibilityProvider({ children }) {
     }
     
     // Apply inline styles for dynamic settings
+    // Use CSS variables on root so they can be scoped to content containers only,
+    // avoiding scaling the entire page layout (bug fix for fontSizePercent & lineHeight)
     const fontSize = getFontSize(settings.fontSizePercent)
-    root.style.fontSize = `${fontSize}px`
-    root.style.lineHeight = settings.lineHeight
-    root.style.letterSpacing = `${settings.letterSpacing}em`
+    root.style.setProperty('--accessibility-font-size', `${fontSize}px`)
+    root.style.setProperty('--accessibility-line-height', `${settings.lineHeight}`)
+    root.style.setProperty('--accessibility-letter-spacing', `${settings.letterSpacing}em`)
     
   }, [settings, isLoaded])
 

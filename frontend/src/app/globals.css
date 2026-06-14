@@ -208,3 +208,25 @@
 .high-contrast button:focus-visible {
   outline: 3px solid #00FFFF !important;
 }
+
+/*
+ * Accessibility: font size, line height, letter spacing
+ * Apply ONLY to content containers — not to the full page layout.
+ * Selectors:
+ *   .reader-content  — TextReader paragraphs, upload page simplified text
+ *   .chat-response   — Chat assistant message bubbles
+ */
+.reader-content p,
+.reader-content li,
+.reader-content span {
+  font-size: var(--accessibility-font-size, 18px) !important;
+  line-height: var(--accessibility-line-height, 1.6) !important;
+  letter-spacing: var(--accessibility-letter-spacing, 0.08em) !important;
+}
+
+/* Chat / AI response bubbles */
+.chat-response {
+  font-size: var(--accessibility-font-size, 16px) !important;
+  line-height: var(--accessibility-line-height, 1.6) !important;
+  letter-spacing: var(--accessibility-letter-spacing, 0.08em) !important;
+}

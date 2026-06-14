@@ -2,7 +2,6 @@
 'use client'
 
 import { useState, useRef, useMemo } from 'react'
-import { useAccessibility } from '@/context/AccessibilityContext'
 import TTSControls from './TTSControls'
 import WordTooltip from './WordTooltip'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
@@ -19,17 +18,11 @@ import LoadingSpinner from '@/components/common/LoadingSpinner'
  *  - difficultWords: {word: string, definition: string}[]  — dari Gemini API
  */
 export default function TextReader({ text, isLoading, difficultWords = [] }) {
-  const { settings, getFontSize } = useAccessibility()
   const [currentWord, setCurrentWord] = useState(null)
   const [tooltipWord, setTooltipWord] = useState(null)
   const textRef = useRef(null)
 
-  const fontSize = getFontSize()
-
   const textStyle = {
-    fontSize: `${fontSize}px`,
-    lineHeight: settings.lineHeight,
-    letterSpacing: `${settings.letterSpacing}em`,
     wordSpacing: '0.16em',
   }
 
@@ -152,7 +145,7 @@ export default function TextReader({ text, isLoading, difficultWords = [] }) {
 
       <div
         ref={textRef}
-        className="p-6 md:p-8 bg-[var(--color-bg)] rounded-xl shadow-sm border border-[var(--color-secondary)]/10"
+        className="reader-content p-6 md:p-8 bg-[var(--color-bg)] rounded-xl shadow-sm border border-[var(--color-secondary)]/10"
         style={{ maxWidth: '75ch', margin: '0 auto' }}
       >
         {renderText()}

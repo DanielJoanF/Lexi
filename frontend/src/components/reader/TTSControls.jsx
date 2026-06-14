@@ -10,6 +10,8 @@ export default function TTSControls({ text, onWordBoundary }) {
   const [isPlaying, setIsPlaying] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
   const utteranceRef = useRef(null)
+  const charOffsetRef = useRef(0)   // posisi karakter absolut terakhir yang terbaca
+  const isPlayingRef = useRef(false) // ref untuk cek di useEffect tanpa stale closure
   const [isSpeechSupported, setIsSpeechSupported] = useState(true)
 
   useEffect(() => {
@@ -18,14 +20,73 @@ export default function TTSControls({ text, onWordBoundary }) {
     }
   }, [])
 
-  const stopSpeech = useCallback(() => {
-    if (window.speechSynthesis) {
-      window.speechSynthesis.cancel()
+  // Sync ref dengan state (dipakai di useEffect ttsSpeed agar tidak stale)
+  useEffect(() => { isPlayingRef.current = isPlaying }, [isPlaying])
+
+  // Batalkan utterance aktif TANPA memicu handler-nya
+  const cancelSilently = useCallback(() => {
+    if (utteranceRef.current) {
+      utteranceRef.current.onboundary = null
+      utteranceRef.current.onend = null
+      utteranceRef.current.onerror = null
+      utteranceRef.current = null
+    }
+    window.speechSynthesis?.cancel()
+  }, [])
+
+  /**
+   * playFrom — Mainkan teks mulai dari posisi karakter `offset`.
+   * Setiap onboundary meng-update charOffsetRef sehingga posisi selalu ter-track.
+   * Saat speed berubah, kita tinggal panggil playFrom(charOffsetRef.current).
+   */
+  const playFrom = useCallback((offset) => {
+    if (!text || !window.speechSynthesis) return
+    const slicedText = text.slice(offset)
+    if (!slicedText.trim()) return
+
+    const utterance = new SpeechSynthesisUtterance(slicedText)
+    utterance.lang = 'id-ID'
+    utterance.rate = settings.ttsSpeed
+    utterance.pitch = 1.0
+
+    utterance.onboundary = (event) => {
+      if (event.name === 'word') {
+        // Update posisi absolut di teks asli
+        charOffsetRef.current = offset + event.charIndex
+        if (onWordBoundary) {
+          const slice = text.slice(charOffsetRef.current)
+          const match = slice.match(/^[\w''-]+/)
+          if (match) onWordBoundary(match[0])
+        }
+      }
+    }
+
+    utterance.onend = () => {
       setIsPlaying(false)
       setIsPaused(false)
+      charOffsetRef.current = 0
       if (onWordBoundary) onWordBoundary(null)
     }
-  }, [onWordBoundary])
+
+    utterance.onerror = (e) => {
+      if (e.error === 'interrupted') return // diabaikan — cancel manual
+      console.error('TTS error:', e.error)
+      setIsPlaying(false)
+      setIsPaused(false)
+      charOffsetRef.current = 0
+    }
+
+    utteranceRef.current = utterance
+    window.speechSynthesis.speak(utterance)
+  }, [text, settings.ttsSpeed, onWordBoundary])
+
+  const stopSpeech = useCallback(() => {
+    cancelSilently()
+    setIsPlaying(false)
+    setIsPaused(false)
+    charOffsetRef.current = 0
+    if (onWordBoundary) onWordBoundary(null)
+  }, [cancelSilently, onWordBoundary])
 
   const pauseSpeech = useCallback(() => {
     if (window.speechSynthesis && isPlaying) {
@@ -43,42 +104,26 @@ export default function TTSControls({ text, onWordBoundary }) {
     }
   }, [isPaused])
 
+  // Mulai dari awal (tombol Play)
   const startSpeech = useCallback(() => {
     if (!text || !window.speechSynthesis) return
-
-    stopSpeech()
-
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.lang = 'id-ID'
-    utterance.rate = settings.ttsSpeed
-    utterance.pitch = 1.0
-
-    utterance.onboundary = (event) => {
-      if (event.name === 'word' && onWordBoundary) {
-        // Ekstrak kata yang sedang dibaca dari charIndex
-        const slice = text.slice(event.charIndex)
-        const match = slice.match(/^[\w''-]+/)
-        if (match) onWordBoundary(match[0])
-      }
-    }
-
-    utterance.onend = () => {
-      setIsPlaying(false)
-      setIsPaused(false)
-      if (onWordBoundary) onWordBoundary(null)
-    }
-
-    utterance.onerror = (e) => {
-      if (e.error !== 'interrupted') console.error('TTS error:', e.error)
-      setIsPlaying(false)
-      setIsPaused(false)
-    }
-
-    utteranceRef.current = utterance
-    window.speechSynthesis.speak(utterance)
+    cancelSilently()
+    charOffsetRef.current = 0
+    playFrom(0)
     setIsPlaying(true)
     setIsPaused(false)
-  }, [text, settings.ttsSpeed, stopSpeech, onWordBoundary])
+  }, [text, cancelSilently, playFrom])
+
+  // Saat kecepatan berubah: lanjutkan dari posisi terakhir, bukan dari awal
+  useEffect(() => {
+    if (isPlayingRef.current && text) {
+      const offset = charOffsetRef.current
+      cancelSilently()
+      playFrom(offset)
+      // isPlaying tetap true — tidak perlu mengubah state
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.ttsSpeed])
 
   useEffect(() => {
     return () => { stopSpeech() }

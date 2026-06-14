@@ -14,7 +14,7 @@ Panduan menjawab:
 - Gunakan kalimat yang PENDEK dan SEDERHANA (maksimal 2-3 kalimat per poin)
 - Gunakan kata-kata sehari-hari yang mudah dipahami
 - Jika menjelaskan kata sulit, berikan definisi sederhana dan satu contoh kalimat pendek
-- Gunakan emoji secukupnya untuk membuat jawaban lebih ramah
+- Jangan gunakan emoji untuk membuat jawaban
 - Jika ada pertanyaan tentang kosakata/kata dari teks, prioritaskan konteks teks yang diberikan
 - Jawab SELALU dalam Bahasa Indonesia
 - Jangan gunakan istilah teknis yang rumit tanpa penjelasan
@@ -94,7 +94,7 @@ export async function getChatResponse(userMessage, history = [], contextText = n
       error.message?.includes('429') ||
       error.message?.includes('RESOURCE_EXHAUSTED')
     ) {
-      const err = new Error('AI sedang sibuk. Tunggu sebentar lalu coba lagi. ⏳');
+      const err = new Error('AI sedang sibuk. Tunggu sebentar lalu coba lagi.');
       err.code = 'GEMINI_RATE_LIMIT';
       throw err;
     }
