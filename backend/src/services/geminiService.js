@@ -12,9 +12,9 @@ import { createHash } from 'crypto';
 // Konfigurasi Model Gemini
 // ===========================
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-const MAX_TEXT_LENGTH = 5000;
+const MAX_TEXT_LENGTH = 50_000; // Batas per-chunk, bukan per-request total
 const MIN_TEXT_LENGTH = 10;
-const REQUEST_TIMEOUT_MS = 30_000; // 30 detik timeout
+const REQUEST_TIMEOUT_MS = 60_000; // 60 detik — cukup untuk chunk panjang
 
 // ===========================
 // Konfigurasi Groq Fallback

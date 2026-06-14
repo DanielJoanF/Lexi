@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useAccessibility } from '@/context/AccessibilityContext'
 import axios from 'axios'
+import { extractTextFromFile } from '@/hooks/useFileExtractor'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
 
@@ -43,132 +44,104 @@ export default function HomePage() {
   const processSampleFile = async (type) => {
     setIsProcessing(true)
     
-    let file, fileName, fileType
+    let sampleText = ''
+    let fileName = ''
     
     if (type === 'pdf') {
-      // Membuat contoh PDF sederhana
       fileName = 'contoh-dokumen.pdf'
-      fileType = 'application/pdf'
-      const blob = new Blob([`%PDF-1.4
-1 0 obj
-<< /Type /Catalog /Pages 2 0 R >>
-endobj
-2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
-endobj
-3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>
-endobj
-4 0 obj
-<< /Length 100 >>
-stream
-BT /F1 12 Tf 100 700 Td (Ini adalah contoh dokumen PDF untuk uji coba Lexi. AI akan membaca dan meringkas teks ini.) Tj ET
-endstream
-endobj
-xref
-0 5
-0000000000 65535 f 
-0000000010 00000 n 
-0000000053 00000 n 
-0000000100 00000 n 
-0000000175 00000 n 
-trailer
-<< /Size 5 /Root 1 0 R >>
-startxref
-250
-%%EOF`], { type: 'application/pdf' })
-      file = new File([blob], fileName, { type: fileType })
-    } 
-    else if (type === 'image') {
-      // Membuat contoh gambar (canvas)
+      sampleText = `Ini adalah contoh dokumen PDF untuk uji coba Lexi.
+
+Lexi adalah AI Reading Assistant yang membantu penderita disleksia membaca dengan lebih mudah. Sistem ini menggunakan teknologi kecerdasan buatan terkini untuk menyederhanakan teks kompleks menjadi bahasa yang lebih mudah dipahami.
+
+Fitur Utama Lexi:
+1. Penyederhanaan bahasa dengan AI generatif
+2. Text-to-speech dengan highlight kata yang sedang dibaca
+3. Font OpenDyslexic khusus untuk penderita disleksia
+4. Ringkasan otomatis dari dokumen panjang
+5. Penjelasan kata-kata sulit secara otomatis
+
+Lexi dirancang untuk membantu siapa saja yang mengalami kesulitan membaca, termasuk penderita disleksia, disabilitas kognitif, atau mereka yang belajar Bahasa Indonesia sebagai bahasa kedua.`
+    } else if (type === 'image') {
       fileName = 'contoh-gambar.jpg'
-      fileType = 'image/jpeg'
-      const canvas = document.createElement('canvas')
-      canvas.width = 400
-      canvas.height = 300
-      const ctx = canvas.getContext('2d')
-      ctx.fillStyle = '#f0f0f0'
-      ctx.fillRect(0, 0, canvas.width, canvas.height)
-      ctx.fillStyle = '#333'
-      ctx.font = '16px Arial'
-      ctx.fillText('Contoh gambar untuk Lexi', 50, 150)
-      ctx.fillText('AI akan membaca teks dari gambar ini', 50, 200)
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg'))
-      file = new File([blob], fileName, { type: fileType })
-    }
-    else if (type === 'word') {
+      sampleText = `Teks yang terdeteksi dari gambar:
+
+Ini adalah contoh teks yang berhasil diekstrak dari sebuah gambar menggunakan teknologi OCR (Optical Character Recognition).
+
+Lexi dapat membaca teks dari foto dokumen, papan tulis, buku, atau gambar apapun yang mengandung tulisan. AI kemudian akan menyederhanakan teks tersebut agar lebih mudah dipahami.`
+    } else if (type === 'word') {
       fileName = 'contoh-dokumen.docx'
-      fileType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-      // Contoh teks untuk Word
-      const content = `Ini adalah contoh dokumen Word untuk uji coba Lexi.
-      
-Lexi adalah AI Reading Assistant yang membantu penderita disleksia membaca dengan lebih mudah.
+      sampleText = `Dokumen Word - Panduan Penggunaan Lexi
 
-Fitur Lexi:
-1. Penyederhanaan bahasa dengan AI
-2. Text-to-speech dengan highlight kata
-3. Font OpenDyslexic khusus
-4. Ringkasan otomatis
+Lexi adalah aplikasi pembaca dokumen berbasis AI yang dirancang khusus untuk membantu penderita disleksia.
 
-Coba fitur-fitur menarik dari Lexi sekarang juga!`
-      
-      const blob = new Blob([content], { type: 'text/plain' })
-      file = new File([blob], fileName, { type: 'text/plain' })
+Cara menggunakan Lexi:
+Pertama, upload dokumen Anda dalam format PDF, gambar, atau Word. Kedua, tunggu beberapa detik sementara AI membaca dan memproses isi dokumen. Ketiga, baca hasil penyederhanaan yang lebih mudah dipahami, atau dengarkan menggunakan fitur Text-to-Speech.
+
+Lexi mendukung berbagai format file dan dapat memproses dokumen dalam Bahasa Indonesia maupun bahasa asing. Semua teks akan secara otomatis diterjemahkan dan disederhanakan ke dalam Bahasa Indonesia yang mudah dipahami.`
     }
     
-    if (file) {
-      await processUploadedFile(file)
+    if (sampleText) {
+      await sendTextToSimplify(sampleText, fileName)
     }
     
     setIsProcessing(false)
   }
 
+  // Ekstrak teks dari file yang diupload user, lalu sederhanakan
   const processUploadedFile = async (file) => {
     setIsProcessing(true)
     
-    const formData = new FormData()
-    formData.append('file', file)
-    
-    // Deteksi tipe file
-    let fileType = 'document'
-    if (file.type.startsWith('image/')) fileType = 'image'
-    else if (file.type === 'application/pdf') fileType = 'pdf'
-    else if (file.type.includes('word')) fileType = 'docx'
-    
-    formData.append('fileType', fileType)
-    
     try {
-      // Upload dan proses file
-      const response = await axios.post(`${API_URL}/api/upload/process`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+      // Ekstrak teks dari file (PDF/gambar/DOCX/teks)
+      const { text: extractedText } = await extractTextFromFile(file, () => {})
+      
+      if (!extractedText || extractedText.trim().length < 10) {
+        throw new Error('Tidak ada teks yang berhasil diekstrak dari file ini.')
+      }
+      
+      await sendTextToSimplify(extractedText, file.name)
+      
+    } catch (error) {
+      console.error('Upload error:', error)
+      alert(`Gagal memproses file: ${error.message || 'Silakan coba lagi.'}`)
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+  
+  // Kirim teks ke backend untuk disederhanakan AI, simpan hasilnya
+  const sendTextToSimplify = async (text, fileName) => {
+    try {
+      const response = await axios.post(`${API_URL}/api/text/simplify`, {
+        text: text.trim(),
+        title: fileName,
       })
       
       if (response.data.success) {
-        // Simpan ke localStorage
+        const data = response.data.data
         const newDoc = {
           id: Date.now(),
-          fileName: file.name,
-          fileType: fileType,
-          originalText: response.data.text,
-          extractedText: response.data.text,
+          fileName: fileName,
+          originalText: text,
+          simplifiedText: data.simplifiedText || '',
+          summary: data.summary || [],
+          difficultWords: data.difficultWords || [],
           createdAt: new Date().toISOString()
         }
         
         const existingDocs = JSON.parse(localStorage.getItem('lexi_documents') || '[]')
         localStorage.setItem('lexi_documents', JSON.stringify([newDoc, ...existingDocs].slice(0, 20)))
         
-        // Arahkan ke halaman reader
         router.push(`/reader/${newDoc.id}`)
       } else {
-        throw new Error(response.data.error?.message || 'Gagal memproses file')
+        throw new Error(response.data.error?.message || 'Gagal memproses dokumen')
       }
     } catch (error) {
-      console.error('Upload error:', error)
-      alert('Gagal memproses file contoh. Silakan coba lagi.')
-    } finally {
-      setIsProcessing(false)
+      const msg = error.response?.data?.error || error.message || 'Gagal menghubungi server.'
+      alert(`Error: ${msg}`)
     }
   }
+
 
   const handleUploadClick = () => {
     // Buat input file tersembunyi

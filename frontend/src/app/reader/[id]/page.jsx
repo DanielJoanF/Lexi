@@ -11,6 +11,23 @@ function TTSControls({ text }) {
   const [isPlaying, setIsPlaying] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
   const utteranceRef = useRef(null)
+  const charOffsetRef = useRef(0)
+  const isCancelingSilently = useRef(false)
+
+  // Efek untuk memantau perubahan kecepatan saat sedang memutar
+  useEffect(() => {
+    if (isPlaying && utteranceRef.current) {
+      if (utteranceRef.current.rate !== (settings.ttsSpeed || 0.9)) {
+        isCancelingSilently.current = true
+        window.speechSynthesis.cancel()
+        
+        setTimeout(() => {
+          isCancelingSilently.current = false
+          startSpeech(true) // start with resume flag
+        }, 50)
+      }
+    }
+  }, [settings.ttsSpeed, isPlaying])
 
   useEffect(() => {
     return () => {
@@ -22,6 +39,7 @@ function TTSControls({ text }) {
 
   const stopSpeech = () => {
     if (window.speechSynthesis) {
+      charOffsetRef.current = 0
       window.speechSynthesis.cancel()
       setIsPlaying(false)
       setIsPaused(false)
@@ -44,23 +62,43 @@ function TTSControls({ text }) {
     }
   }
 
-  const startSpeech = () => {
+  const startSpeech = (isResume = false) => {
     if (!text || !window.speechSynthesis) return
     
-    stopSpeech()
+    if (!isResume) {
+      charOffsetRef.current = 0
+      window.speechSynthesis.cancel()
+    }
     
     const cleanText = text.replace(/[•*_]/g, '').replace(/\s+/g, ' ')
-    const utterance = new SpeechSynthesisUtterance(cleanText)
+    const textToRead = cleanText.substring(charOffsetRef.current)
+    
+    if (!textToRead.trim()) {
+       setIsPlaying(false)
+       return
+    }
+
+    const utterance = new SpeechSynthesisUtterance(textToRead)
     utterance.lang = 'id-ID'
     utterance.rate = settings.ttsSpeed || 0.9
     utterance.pitch = 1.0
     
+    utterance.onboundary = (event) => {
+      if (event.name === 'word') {
+        charOffsetRef.current += event.charLength + 1
+      }
+    }
+
     utterance.onend = () => {
+      charOffsetRef.current = 0
       setIsPlaying(false)
       setIsPaused(false)
     }
     
-    utterance.onerror = () => {
+    utterance.onerror = (e) => {
+      if (isCancelingSilently.current) return
+      
+      charOffsetRef.current = 0
       setIsPlaying(false)
       setIsPaused(false)
     }
@@ -68,6 +106,7 @@ function TTSControls({ text }) {
     utteranceRef.current = utterance
     window.speechSynthesis.speak(utterance)
     setIsPlaying(true)
+    setIsPaused(false)
   }
 
   if (!window.speechSynthesis) return null

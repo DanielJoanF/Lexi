@@ -8,7 +8,8 @@ import {
   Camera, FolderOpen, Sparkles
 } from 'lucide-react'
 import axios from 'axios'
-import { useFileProcessor, SUPPORTED_TYPES } from '@/hooks/useFileProcessor'
+import { SUPPORTED_TYPES } from '@/hooks/useFileProcessor'
+import { extractTextFromFile } from '@/hooks/useFileExtractor'
 import { useAccessibility } from '@/context/AccessibilityContext'
 import { useChat } from '@/context/ChatContext'
 
@@ -271,7 +272,11 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
       await new Promise(r => setTimeout(r, 1000))
       setMessages(prev => [...prev, { role: 'assistant', content: `Menarik! Tentang "${text}" - Ini adalah respons demo. Di versi lengkap, AI akan menjawab berdasarkan konteks dokumen.` }])
     } catch (error) {
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Maaf, terjadi kesalahan. Coba lagi nanti.' }])
+      const errMsg =
+        error.response?.data?.error?.message ||
+        error.message ||
+        'Maaf, terjadi kesalahan. Coba lagi ya.'
+      setMessages(prev => [...prev, { role: 'assistant', content: `${errMsg}` }])
     } finally {
       setIsLoading(false)
     }
@@ -427,7 +432,6 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
 }
 
 export default function UploadPage() {
-  const { processFile } = useFileProcessor()
   const [phase, setPhase] = useState('upload')
   const [selectedFile, setSelectedFile] = useState(null)
   const [fileType, setFileType] = useState(null)
@@ -473,38 +477,49 @@ export default function UploadPage() {
     setError(null)
 
     try {
-      await new Promise(r => setTimeout(r, 500))
-      setProgress(30)
+      // ─── Langkah 1: Ekstrak teks dari file ────────────────────────────
       setStatusText('Membaca file...')
-      await new Promise(r => setTimeout(r, 800))
-      setProgress(60)
-      setStatusText('Mengekstrak teks...')
-      await new Promise(r => setTimeout(r, 800))
-      setProgress(90)
-      setStatusText('AI sedang menyederhanakan teks...')
-      await new Promise(r => setTimeout(r, 1000))
+      const { text: extractedText } = await extractTextFromFile(
+        selectedFile,
+        (pct, status) => {
+          setProgress(Math.min(pct, 80)) // Cadangkan 80–100 untuk panggilan AI
+          setStatusText(status || 'Memproses...')
+        }
+      )
+
+      if (!extractedText || extractedText.trim().length < 10) {
+        throw new Error('Tidak ada teks yang berhasil diekstrak dari file ini.')
+      }
+
+      // ─── Langkah 2: Kirim ke AI untuk disederhanakan ──────────────────
+      setProgress(85)
+      setStatusText('AI sedang membaca dan menyederhanakan teks...')
+
+      const response = await axios.post(`${API_URL}/api/text/simplify`, {
+        text: extractedText.trim(),
+        title: selectedFile.name,
+      })
+
+      if (!response.data.success) {
+        throw new Error(response.data.error?.message || 'Gagal memproses teks dengan AI.')
+      }
+
+      const data = response.data.data
       setProgress(100)
+      setStatusText('Selesai!')
 
-      const mockText = `Ini adalah teks contoh dari file "${selectedFile.name}".
-
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
-
-Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.`
-
-      setSimplifiedText(mockText)
-      setSummary(['Poin penting pertama dari dokumen ini', 'Poin penting kedua yang perlu diperhatikan', 'Kesimpulan dari keseluruhan isi dokumen'])
-      setDifficultWords([
-        { word: 'contoh', definition: 'Contoh adalah sesuatu yang dapat dijadikan pola atau acuan' },
-        { word: 'dokumen', definition: 'Dokumen adalah catatan atau berkas yang berisi informasi' }
-      ])
+      // ─── Langkah 3: Simpan & tampilkan hasil ──────────────────────────
+      setSimplifiedText(data.simplifiedText || '')
+      setSummary(data.summary || [])
+      setDifficultWords(data.difficultWords || [])
 
       const newDoc = {
         id: Date.now(),
         fileName: selectedFile.name,
-        originalText: mockText,
-        simplifiedText: mockText,
-        summary: ['Poin penting pertama', 'Poin penting kedua', 'Kesimpulan'],
-        difficultWords: [{ word: 'contoh', definition: 'Contoh adalah sesuatu yang dapat dijadikan pola' }],
+        originalText: extractedText,
+        simplifiedText: data.simplifiedText || '',
+        summary: data.summary || [],
+        difficultWords: data.difficultWords || [],
         createdAt: new Date().toISOString()
       }
       const existingDocs = JSON.parse(localStorage.getItem('lexi_documents') || '[]')
@@ -513,6 +528,7 @@ Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.`
       setTimeout(() => setPhase('results'), 500)
 
     } catch (err) {
+      console.error('handleProcess error:', err)
       setError(err.message || 'Gagal memproses file. Coba lagi.')
       setPhase('upload')
     }

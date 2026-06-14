@@ -175,6 +175,19 @@
   --accessibility-letter-spacing: 0em;
 }
 
+/* Terapkan pengaturan aksesibilitas ke seluruh teks di halaman */
+body p,
+body span,
+body li,
+body h1, body h2, body h3, body h4, body h5, body h6,
+body label,
+body a,
+body td, body th {
+  letter-spacing: var(--accessibility-letter-spacing, 0em) !important;
+  line-height: var(--accessibility-line-height, 1.5) !important;
+}
+
+/* .reader-content tetap ada untuk warisan backward-compatibility */
 .reader-content {
   font-size: var(--accessibility-font-size, 16px) !important;
   line-height: var(--accessibility-line-height, 1.5) !important;

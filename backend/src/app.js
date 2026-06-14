@@ -14,7 +14,7 @@ const app = express();
 // Global Middleware
 // ===========================
 app.use(corsMiddleware);
-app.use(express.json({ limit: '5mb' })); // Limit body size untuk teks panjang
+app.use(express.json({ limit: '20mb' })); // Cukup untuk dokumen besar ~50.000 karakter
 app.use(apiLimiter);
 
 // ===========================
