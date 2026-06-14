@@ -1,232 +1,441 @@
-/* src/app/globals.css */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Font Face untuk OpenDyslexic — dimuat dari CDN */
+/* Font Face untuk OpenDyslexic */
 @font-face {
   font-family: 'OpenDyslexic';
-  src: url('https://cdn.jsdelivr.net/npm/opendyslexic@0.91.12/fonts/OpenDyslexic-Regular.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/npm/opendyslexic@0.91.12/fonts/OpenDyslexic-Regular.woff') format('woff');
+  src: url('https://cdn.jsdelivr.net/npm/opendyslexic@0.91.12/fonts/OpenDyslexic-Regular.woff2') format('woff2');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
 }
 
 @layer base {
+  /* Light Mode */
   :root {
-    /* Light Mode (default) - lebih tenang dari sebelumnya */
-    --color-bg: #FAF6EF;
-    --color-text: #1A1A1A;
-    --color-primary: #2B5797;
-    --color-secondary: #5C5C5C;
-    --color-error: #C0392B;
-    --color-success: #1E7A46;
-    --color-warning: #B8860B;
-    --color-link: #1A4F8B;
-    --color-focus: #FF6F00;
+    --bg-primary: #F5F7FA;
+    --bg-secondary: #FFFFFF;
+    --bg-card: #FFFFFF;
+    --bg-tertiary: #F8FAFC;
+    --text-primary: #1E293B;
+    --text-secondary: #475569;
+    --text-muted: #64748B;
+    --border: #E2E8F0;
+    --primary: #4F46E5;
+    --primary-dark: #4338CA;
+    --primary-light: #EEF2FF;
+    --secondary: #06B6D4;
+    --success: #10B981;
+    --error: #EF4444;
+    --warning: #F59E0B;
   }
 
   /* Dark Mode */
   .dark {
-    --color-bg: #1E1E1E;
-    --color-text: #F0EDE6;
-    --color-primary: #7AA7E0;
-    --color-secondary: #A0A0A0;
-    --color-link: #9CC4F0;
+    --bg-primary: #0F172A;
+    --bg-secondary: #1E293B;
+    --bg-card: #1E293B;
+    --bg-tertiary: #334155;
+    --text-primary: #F1F5F9;
+    --text-secondary: #CBD5E1;
+    --text-muted: #94A3B8;
+    --border: #334155;
+    --primary: #818CF8;
+    --primary-dark: #6366F1;
+    --primary-light: #312E81;
+    --secondary: #22D3EE;
   }
 
   /* High Contrast Mode */
   .high-contrast {
-    --color-bg: #000000;
-    --color-text: #FFFFFF;
-    --color-primary: #FFFF00;
-    --color-secondary: #FFFF00;
-    --color-link: #00FFFF;
-    --color-focus: #00FFFF;
+    --bg-primary: #000000;
+    --bg-secondary: #000000;
+    --bg-card: #000000;
+    --bg-tertiary: #1A1A1A;
+    --text-primary: #FFFFFF;
+    --text-secondary: #FFFFFF;
+    --text-muted: #FFFFFF;
+    --border: #FFFFFF;
+    --primary: #FFFF00;
+    --primary-dark: #FFFF00;
+    --primary-light: #1A1A1A;
+    --secondary: #00FFFF;
+    --success: #00FF00;
+    --error: #FF4444;
+    --warning: #FFFF00;
   }
 
   body {
-    background-color: var(--color-bg);
-    color: var(--color-text);
-    text-align: left;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    /* transition for smooth theme switching */
-    transition: background-color 0.3s ease, color 0.3s ease;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
   }
 
-  /* Focus indicator - wajib! */
   *:focus-visible {
-    outline: 3px solid var(--color-focus) !important;
-    outline-offset: 2px !important;
-    border-radius: 4px;
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 8px;
   }
 
-  /* Tombol tidak boleh kehilangan fokus */
-  button:focus-visible,
-  a:focus-visible,
-  input:focus-visible,
-  textarea:focus-visible,
-  select:focus-visible {
-    outline: 3px solid var(--color-focus) !important;
-  }
-
-  /* Skip to content link */
- .skip-to-content {
-  position: absolute;
-  top: 0;
-  left: 0;
-  padding: 8px 16px;
-  background: var(--color-primary);
-  color: white;
-  z-index: 100;
-  /* Sembunyikan total ke atas luar layar */
-  transform: translateY(-100%);
-  transition: transform 0.2s ease;
-}
-
-/* Muncul secara penuh hanya saat difokuskan menggunakan keyboard (tombol Tab) */
-.skip-to-content:focus-visible,
-.skip-to-content:focus {
-  transform: translateY(0);
-}
-  
-  .skip-to-content:focus {
-    top: 0;
-  }
-
-  /* No italic for long text, avoid justification, avoid ALL CAPS in headings */
-  i, em {
-    font-style: normal;
-    text-decoration: underline;
-    text-decoration-style: dotted;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
-  }
-
-  .no-justify {
-    text-align: left;
-  }
-
-  h1, h2, h3, h4, h5, h6 {
-    text-transform: none;
-  }
-
-  /* Target touch minimum 44x44px */
-  button, 
-  a, 
-  [role="button"],
-  input[type="button"],
-  input[type="submit"] {
+  button, a, [role="button"] {
     min-height: 44px;
     min-width: 44px;
   }
 
-  /* Touch targets for mobile */
   @media (max-width: 768px) {
-    button, 
-    a,
-    [role="button"] {
+    button, a, [role="button"] {
       min-height: 48px;
       min-width: 48px;
     }
   }
 
-  /* Custom scrollbar - tetap accessible */
   ::-webkit-scrollbar {
-    width: 12px;
+    width: 8px;
+    height: 8px;
   }
   
   ::-webkit-scrollbar-track {
-    background: var(--color-bg);
+    background: var(--bg-tertiary);
+    border-radius: 10px;
   }
   
   ::-webkit-scrollbar-thumb {
-    background: var(--color-secondary);
-    border-radius: 6px;
+    background: var(--primary);
+    border-radius: 10px;
   }
 
-  /* Form elements */
-  label {
-    display: block;
-    margin-bottom: 8px;
+  .skip-to-content {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 12px 20px;
+    background: var(--primary);
+    color: #000000;
+    z-index: 100;
+    transform: translateY(-100%);
+    transition: transform 0.2s ease;
+    text-decoration: none;
     font-weight: 500;
+    border-radius: 0 0 8px 0;
   }
 
-  input, textarea, select {
-    padding: 12px;
-    border: 2px solid var(--color-secondary);
-    border-radius: 6px;
-    background: var(--color-bg);
-    color: var(--color-text);
-  }
-
-  input:focus, textarea:focus, select:focus {
-    border-color: var(--color-primary);
-    outline: none;
+  .skip-to-content:focus {
+    transform: translateY(0);
   }
 }
 
-/* Reduce motion untuk pengguna yang sensitif atau saat toggle manual aktif */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+@layer components {
+  .container-custom {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .card-modern {
+    background: var(--bg-card);
+    border-radius: 1.5rem;
+    border: 1px solid var(--border);
+    transition: all 0.3s ease;
+    overflow: hidden;
+  }
+
+  .card-modern:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    color: white;
+    padding: 0.75rem 1.5rem;
+    border-radius: 1rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
   }
 }
 
-.reduce-motion *,
-.reduce-motion *::before,
-.reduce-motion *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
-}
-
-/* Dyslexic font class */
 .font-dyslexic {
-  font-family: 'OpenDyslexic', 'Atkinson Hyperlegible', monospace !important;
+  font-family: 'OpenDyslexic', 'Inter', system-ui, sans-serif !important;
 }
 
 .font-dyslexic p,
 .font-dyslexic li,
 .font-dyslexic span {
+  line-height: 1.8 !important;
   letter-spacing: 0.12em !important;
-  word-spacing: 0.2em !important;
+  word-spacing: 0.16em !important;
 }
 
-/* High contrast mode overrides */
-.high-contrast a {
-  color: #00FFFF;
-  text-decoration: underline;
+:root {
+  --accessibility-font-size: 16px;
+  --accessibility-line-height: 1.5;
+  --accessibility-letter-spacing: 0em;
 }
 
-.high-contrast button:focus-visible {
-  outline: 3px solid #00FFFF !important;
-}
-
-/*
- * Accessibility: font size, line height, letter spacing
- * Apply ONLY to content containers — not to the full page layout.
- * Selectors:
- *   .reader-content  — TextReader paragraphs, upload page simplified text
- *   .chat-response   — Chat assistant message bubbles
- */
-.reader-content p,
-.reader-content li,
-.reader-content span {
-  font-size: var(--accessibility-font-size, 18px) !important;
-  line-height: var(--accessibility-line-height, 1.6) !important;
-  letter-spacing: var(--accessibility-letter-spacing, 0.08em) !important;
-}
-
-/* Chat / AI response bubbles */
-.chat-response {
+.reader-content {
   font-size: var(--accessibility-font-size, 16px) !important;
-  line-height: var(--accessibility-line-height, 1.6) !important;
-  letter-spacing: var(--accessibility-letter-spacing, 0.08em) !important;
+  line-height: var(--accessibility-line-height, 1.5) !important;
+  letter-spacing: var(--accessibility-letter-spacing, 0em) !important;
+}
+
+.chat-assistant-bubble {
+  background-color: var(--bg-tertiary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+
+.chat-user-bubble {
+  background-color: var(--primary);
+  color: white;
+}
+
+.high-contrast body {
+  background-color: #000000;
+  color: #FFFFFF;
+}
+
+.high-contrast .card-modern,
+.high-contrast .card {
+  background-color: #000000 !important;
+  border: 2px solid #FFFFFF !important;
+}
+
+.high-contrast p,
+.high-contrast span,
+.high-contrast li,
+.high-contrast div,
+.high-contrast h1,
+.high-contrast h2,
+.high-contrast h3,
+.high-contrast h4,
+.high-contrast label {
+  color: #FFFFFF !important;
+}
+
+.high-contrast button {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+  border: 2px solid #FFFFFF !important;
+}
+
+.high-contrast button:hover {
+  background-color: #FFFFFF !important;
+  color: #000000 !important;
+}
+
+.high-contrast .btn-primary {
+  background-color: #FFFF00 !important;
+  color: #000000 !important;
+  border: 2px solid #FFFFFF !important;
+}
+
+.high-contrast input,
+.high-contrast textarea,
+.high-contrast select {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+  border: 2px solid #FFFFFF !important;
+}
+
+.high-contrast input:focus,
+.high-contrast textarea:focus {
+  outline: 2px solid #FFFF00 !important;
+}
+
+.high-contrast .chat-assistant-bubble {
+  background-color: #1A1A1A !important;
+  color: #FFFFFF !important;
+  border: 2px solid #FFFFFF !important;
+}
+
+.high-contrast .chat-user-bubble {
+  background-color: #FFFF00 !important;
+  color: #000000 !important;
+  border: 2px solid #FFFFFF !important;
+}
+
+.high-contrast a {
+  color: #00FFFF !important;
+  text-decoration: underline !important;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeInUp 0.3s ease-out;
+}
+
+/* ============================================
+   FORCE THEME UPDATES - DIREKTIF
+   ============================================ */
+
+/* Light Mode (default) */
+.chat-assistant-bubble {
+  background-color: #F8FAFC !important;
+  color: #1E293B !important;
+  border: 1px solid #E2E8F0 !important;
+}
+
+.chat-user-bubble {
+  background: linear-gradient(135deg, #4F46E5 0%, #06B6D4 100%) !important;
+  color: white !important;
+}
+
+/* Dark Mode */
+.dark .chat-assistant-bubble {
+  background-color: #1E293B !important;
+  color: #F1F5F9 !important;
+  border: 1px solid #334155 !important;
+}
+
+.dark .chat-user-bubble {
+  background: linear-gradient(135deg, #818CF8 0%, #22D3EE 100%) !important;
+  color: white !important;
+}
+
+/* High Contrast Mode */
+.high-contrast .chat-assistant-bubble {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+  border: 2px solid #FFFF00 !important;
+}
+
+.high-contrast .chat-user-bubble {
+  background-color: #FFFF00 !important;
+  color: #000000 !important;
+  border: 2px solid #FFFF00 !important;
+}
+
+/* Chat Window Background */
+.chat-window {
+  background-color: var(--bg-card) !important;
+  border-color: var(--border) !important;
+}
+
+.dark .chat-window {
+  background-color: #1E293B !important;
+  border-color: #334155 !important;
+}
+
+.high-contrast .chat-window {
+  background-color: #000000 !important;
+  border-color: #FFFF00 !important;
+}
+
+/* Chat Header */
+.chat-header {
+  background-color: var(--primary) !important;
+}
+
+.dark .chat-header {
+  background: linear-gradient(135deg, #818CF8 0%, #22D3EE 100%) !important;
+}
+
+.high-contrast .chat-header {
+  background-color: #000000 !important;
+  border-bottom: 2px solid #FFFF00 !important;
+}
+
+.chat-header-text {
+  color: white !important;
+}
+
+.high-contrast .chat-header-text {
+  color: #FFFF00 !important;
+}
+
+/* Context Indicator */
+.context-indicator {
+  background-color: var(--primary-light) !important;
+  border-bottom-color: var(--border) !important;
+}
+
+.dark .context-indicator {
+  background-color: #312E81 !important;
+}
+
+.high-contrast .context-indicator {
+  background-color: #000000 !important;
+  border-bottom: 1px solid #FFFF00 !important;
+  color: #FFFF00 !important;
+}
+
+/* Input Area */
+.chat-input {
+  background-color: var(--bg-primary) !important;
+  border-color: var(--border) !important;
+  color: var(--text-primary) !important;
+}
+
+.dark .chat-input {
+  background-color: #0F172A !important;
+  border-color: #334155 !important;
+  color: #F1F5F9 !important;
+}
+
+.high-contrast .chat-input {
+  background-color: #000000 !important;
+  border-color: #FFFF00 !important;
+  color: #FFFFFF !important;
+}
+
+/* Send Button */
+.send-button {
+  background-color: var(--primary) !important;
+}
+
+.dark .send-button {
+  background: linear-gradient(135deg, #818CF8 0%, #22D3EE 100%) !important;
+}
+
+.high-contrast .send-button {
+  background-color: #FFFF00 !important;
+  border: 2px solid #FFFF00 !important;
+}
+
+.send-button svg {
+  color: white !important;
+}
+
+.high-contrast .send-button svg {
+  color: #000000 !important;
+}
+
+/* Quick Suggestions */
+.suggestion-button {
+  background-color: var(--border) !important;
+  color: var(--text-secondary) !important;
+}
+
+.dark .suggestion-button {
+  background-color: #334155 !important;
+  color: #CBD5E1 !important;
+}
+
+.high-contrast .suggestion-button {
+  background-color: #000000 !important;
+  color: #FFFF00 !important;
+  border: 1px solid #FFFF00 !important;
+}
+
+.suggestion-button:hover {
+  background-color: var(--primary) !important;
+  color: white !important;
+}
+
+.high-contrast .suggestion-button:hover {
+  background-color: #FFFF00 !important;
+  color: #000000 !important;
 }

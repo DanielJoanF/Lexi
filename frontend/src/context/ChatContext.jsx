@@ -1,37 +1,45 @@
-// src/context/ChatContext.jsx
 'use client'
 
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useState, useCallback } from 'react'
 
 const ChatContext = createContext()
 
-/**
- * ChatProvider — menyediakan state chat global:
- *  - isOpen: boolean           — apakah jendela chat terbuka
- *  - contextText: string|null  — teks dokumen aktif yang dikirim ke AI
- */
 export function ChatProvider({ children }) {
   const [isOpen, setIsOpen] = useState(false)
   const [contextText, setContextText] = useState(null)
+  const [fileName, setFileName] = useState(null)
 
-  const openChat = (text = null) => {
+  const openChat = useCallback((text = null, name = null) => {
     setContextText(text)
+    setFileName(name)
     setIsOpen(true)
-  }
+  }, [])
 
-  const closeChat = () => {
+  const closeChat = useCallback(() => {
     setIsOpen(false)
-  }
+    setTimeout(() => {
+      setContextText(null)
+      setFileName(null)
+    }, 300)
+  }, [])
 
   return (
-    <ChatContext.Provider value={{ isOpen, contextText, openChat, closeChat, setContextText }}>
+    <ChatContext.Provider value={{
+      isOpen,
+      contextText,
+      fileName,
+      openChat,
+      closeChat,
+    }}>
       {children}
     </ChatContext.Provider>
   )
 }
 
-export function useChat() {
-  const ctx = useContext(ChatContext)
-  if (!ctx) throw new Error('useChat must be used within ChatProvider')
-  return ctx
+export const useChat = () => {
+  const context = useContext(ChatContext)
+  if (!context) {
+    throw new Error('useChat must be used within ChatProvider')
+  }
+  return context
 }

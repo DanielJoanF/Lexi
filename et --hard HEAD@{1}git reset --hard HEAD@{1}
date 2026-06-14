@@ -1,0 +1,24 @@
+[33m3e18a45[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m HEAD@{0}: pull origin main: Fast-forward
+[33m11a7d1e[m HEAD@{1}: checkout: moving from feature-navbar-and-bugfixes to main
+[33m7999213[m[33m ([m[1;31morigin/feature-navbar-and-bugfixes[m[33m, [m[1;32mfeature-navbar-and-bugfixes[m[33m)[m HEAD@{2}: commit: style: perbarui globals.css aksesibilitas dan fix kontras teks chat
+[33m9d9b959[m HEAD@{3}: reset: moving to origin/feature-navbar-and-bugfixes
+[33mbc34acd[m HEAD@{4}: commit: style: perbarui globals.css aksesibilitas dan fix kontras teks chat
+[33m9d9b959[m HEAD@{5}: checkout: moving from main to feature-navbar-and-bugfixes
+[33m11a7d1e[m HEAD@{6}: reset: moving to HEAD
+[33m11a7d1e[m HEAD@{7}: pull origin main: Fast-forward
+[33m0c23062[m HEAD@{8}: reset: moving to HEAD
+[33m0c23062[m HEAD@{9}: pull origin main: Fast-forward
+[33me48e574[m HEAD@{10}: reset: moving to HEAD
+[33me48e574[m HEAD@{11}: checkout: moving from fitur-dashboard-admin to main
+[33m30d5f02[m[33m ([m[1;31morigin/fitur-dashboard-admin[m[33m, [m[1;32mfitur-dashboard-admin[m[33m)[m HEAD@{12}: commit: fitur: menambahkan halaman dashboard analitik admin
+[33m9d9b959[m HEAD@{13}: checkout: moving from feature-navbar-and-bugfixes to fitur-dashboard-admin
+[33m9d9b959[m HEAD@{14}: commit: Refactor: update kustom logo, remove history page, and fix skip-to-content blue line bug
+[33mf215382[m[33m ([m[1;31morigin/feature-remove-history[m[33m, [m[1;32mfeature-remove-history[m[33m)[m HEAD@{15}: checkout: moving from feature-remove-history to feature-navbar-and-bugfixes
+[33mf215382[m[33m ([m[1;31morigin/feature-remove-history[m[33m, [m[1;32mfeature-remove-history[m[33m)[m HEAD@{16}: commit: Design: remove history page and clean up navbar links
+[33me48e574[m HEAD@{17}: checkout: moving from main to feature-remove-history
+[33me48e574[m HEAD@{18}: pull origin main --rebase (finish): returning to refs/heads/main
+[33me48e574[m HEAD@{19}: pull origin main --rebase (pick): Fix: fix dark mode synchronization and setup environment configuration
+[33ma250940[m HEAD@{20}: pull origin main --rebase (start): checkout a250940f8d72c257bc970f18ff7a362195f3a4d1
+[33mef4a709[m HEAD@{21}: reset: moving to HEAD
+[33mef4a709[m HEAD@{22}: commit: Fix: fix dark mode synchronization and setup environment configuration
+[33m4f5a6a8[m HEAD@{23}: clone: from https://github.com/DanielJoanF/Lexi.git
