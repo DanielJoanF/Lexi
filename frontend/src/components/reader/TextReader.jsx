@@ -1,10 +1,11 @@
-// src/components/reader/TextReader.jsx
+// src/components/reader/TextReader.jsx - VERSI REVISI
 'use client'
 
 import { useState, useRef, useMemo } from 'react'
 import TTSControls from './TTSControls'
 import WordTooltip from './WordTooltip'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
+import { useAccessibility } from '@/context/AccessibilityContext'
 
 /**
  * TextReader — Menampilkan teks dengan:
@@ -18,13 +19,26 @@ import LoadingSpinner from '@/components/common/LoadingSpinner'
  *  - difficultWords: {word: string, definition: string}[]  — dari Gemini API
  */
 export default function TextReader({ text, isLoading, difficultWords = [] }) {
+  const { settings } = useAccessibility()
   const [currentWord, setCurrentWord] = useState(null)
   const [tooltipWord, setTooltipWord] = useState(null)
   const textRef = useRef(null)
 
+  const isHighContrast = settings.theme === 'high-contrast'
+
   const textStyle = {
     wordSpacing: '0.16em',
   }
+
+  // Legend text style - PASTI TERLIHAT di semua mode
+  const legendTextStyle = isHighContrast
+    ? { color: '#FFFFFF' }
+    : { color: 'var(--text-secondary)' }
+
+  // Legend background style
+  const legendBgStyle = isHighContrast
+    ? { backgroundColor: '#1A1A1A', borderBottom: '1px solid #FFFF00' }
+    : {}
 
   // Buat lookup map dari difficultWords untuk pencarian O(1)
   const difficultWordMap = useMemo(() => {
@@ -70,7 +84,7 @@ export default function TextReader({ text, isLoading, difficultWords = [] }) {
             className += 'bg-yellow-300 text-black '
           } else if (isDifficult) {
             // Kata sulit — underline dotted biru
-            className += 'bg-[var(--color-primary)]/10 underline decoration-dotted underline-offset-2 cursor-help '
+            className += 'bg-[var(--primary-light)] underline decoration-dotted underline-offset-2 cursor-help '
           }
 
           if (isDifficult) {
@@ -110,7 +124,7 @@ export default function TextReader({ text, isLoading, difficultWords = [] }) {
     return (
       <div className="flex flex-col items-center justify-center py-16 gap-4">
         <LoadingSpinner size="lg" />
-        <p className="text-[var(--color-text)]/70 text-center">
+        <p className="text-[var(--text-secondary)] text-center">
           AI sedang menyederhanakan teks...
         </p>
       </div>
@@ -120,7 +134,7 @@ export default function TextReader({ text, isLoading, difficultWords = [] }) {
   if (!text) {
     return (
       <div className="text-center py-16">
-        <p className="text-[var(--color-text)]/70">Belum ada teks untuk dibaca</p>
+        <p className="text-[var(--text-secondary)]">Belum ada teks untuk dibaca</p>
       </div>
     )
   }
@@ -129,23 +143,26 @@ export default function TextReader({ text, isLoading, difficultWords = [] }) {
     <div className="relative">
       <TTSControls text={text} onWordBoundary={setCurrentWord} />
 
-      {/* Legend — hanya tampil jika ada kata sulit */}
+      {/* Legend — hanya tampil jika ada kata sulit, dengan inline style untuk visibility */}
       {difficultWords.length > 0 && (
-        <div className="flex flex-wrap items-center gap-4 mb-4 text-xs text-[var(--color-text)]/60">
+        <div 
+          className="flex flex-wrap items-center gap-4 mb-4 p-2 rounded-lg"
+          style={legendBgStyle}
+        >
           <div className="flex items-center gap-1.5">
-            <span className="inline-block w-3 h-3 rounded bg-yellow-300" />
-            Kata yang dibaca
+            <span className="inline-block w-4 h-4 rounded bg-yellow-300 border border-yellow-500" />
+            <span className="text-xs" style={legendTextStyle}>Kata yang dibaca</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="inline-block w-3 h-3 rounded bg-[var(--color-primary)]/20 border border-dotted border-[var(--color-primary)]/40" />
-            Kata sulit (klik untuk definisi)
+            <span className="inline-block w-4 h-4 rounded bg-[var(--primary-light)] border border-dotted border-[var(--primary)]" />
+            <span className="text-xs" style={legendTextStyle}>Kata sulit (klik untuk definisi)</span>
           </div>
         </div>
       )}
 
       <div
         ref={textRef}
-        className="reader-content p-6 md:p-8 bg-[var(--color-bg)] rounded-xl shadow-sm border border-[var(--color-secondary)]/10"
+        className="reader-content p-6 md:p-8 bg-[var(--bg-card)] rounded-xl shadow-sm border border-[var(--border)]"
         style={{ maxWidth: '75ch', margin: '0 auto' }}
       >
         {renderText()}
