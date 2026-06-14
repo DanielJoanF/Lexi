@@ -439,3 +439,59 @@
   background-color: #FFFF00 !important;
   color: #000000 !important;
 }
+
+/* ============================================
+   TAMBAHAN UNTUK CHAT HEADER HIGH CONTRAST
+   ============================================ */
+
+/* High Contrast - Chat Header agar teks terlihat */
+.high-contrast .bg-\[var\(--primary\)\] {
+  background-color: #000000 !important;
+  border-bottom: 2px solid #FFFF00 !important;
+}
+
+.high-contrast .text-white {
+  color: #FFFF00 !important;
+}
+
+.high-contrast .text-white\/80 {
+  color: #FFFF00 !important;
+}
+
+.high-contrast .text-white\/70 {
+  color: #FFFF00 !important;
+}
+
+.high-contrast button.text-white {
+  color: #FFFF00 !important;
+}
+
+.high-contrast button.text-white:hover {
+  background-color: #FFFF00 !important;
+  color: #000000 !important;
+}
+
+.high-contrast .bg-white\/20 {
+  background-color: #FFFF00 !important;
+}
+
+.high-contrast .bg-white\/20 svg {
+  color: #000000 !important;
+}
+
+/* High Contrast - Icon di header */
+.high-contrast .chat-header svg {
+  color: #FFFF00 !important;
+}
+
+.high-contrast .chat-header button:hover svg {
+  color: #000000 !important;
+}
+
+/* High Contrast - Pastikan semua teks di header terbaca */
+.high-contrast .chat-header .font-semibold,
+.high-contrast .chat-header .text-xs,
+.high-contrast .chat-header p,
+.high-contrast .chat-header span {
+  color: #FFFF00 !important;
+}
