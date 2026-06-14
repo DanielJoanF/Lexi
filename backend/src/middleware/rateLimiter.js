@@ -33,3 +33,20 @@ export const simplifyLimiter = rateLimit({
     },
   },
 });
+
+/**
+ * chatLimiter — Rate limiter terpisah untuk endpoint /api/chat.
+ * 30 request per 15 menit per IP (lebih longgar karena chat lebih ringan).
+ */
+export const chatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 menit
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: {
+      message: 'Kamu sudah terlalu banyak bertanya, istirahat dulu ya! Coba lagi dalam 15 menit.',
+      code: 'RATE_LIMIT_EXCEEDED',
+    },
+  },
+});

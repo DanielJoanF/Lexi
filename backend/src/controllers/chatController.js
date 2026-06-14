@@ -1,5 +1,6 @@
 // src/controllers/chatController.js
-import { getChatResponse } from '../services/chatService.js';
+import { callGemini } from '../services/geminiService.js';
+import { buildChatPrompt } from '../services/promptBuilder.js';
 
 /**
  * POST /api/chat
@@ -8,12 +9,12 @@ import { getChatResponse } from '../services/chatService.js';
  * Body:
  *  - message: string           — pesan user (wajib)
  *  - history: Array            — riwayat percakapan sebelumnya (opsional)
- *  - contextText: string|null  — teks dokumen yang sedang dibaca (opsional)
  */
 export const chat = async (req, res, next) => {
   try {
-    const { message, history = [], contextText = null } = req.body;
+    const { message, history = [] } = req.body;
 
+    // --- Validasi input ---
     if (!message || typeof message !== 'string' || !message.trim()) {
       const err = new Error('Field "message" wajib diisi dan tidak boleh kosong.');
       err.code = 'VALIDATION_ERROR';
@@ -23,13 +24,24 @@ export const chat = async (req, res, next) => {
     // Batasi panjang history agar tidak terlalu besar
     const trimmedHistory = Array.isArray(history) ? history.slice(-20) : [];
 
-    const result = await getChatResponse(message.trim(), trimmedHistory, contextText);
+    // --- Bangun prompt & panggil Gemini ---
+    const prompt = buildChatPrompt(message.trim(), trimmedHistory);
+    const { result, fromCache } = await callGemini(prompt);
 
     res.status(200).json({
       success: true,
-      data: { reply: result.reply },
+      data: result,
+      cached: fromCache,
     });
   } catch (error) {
+    // Jika error dari Gemini, return pesan ramah dalam Bahasa Indonesia
+    if (error.code && error.code.startsWith('GEMINI_')) {
+      return res.status(502).json({
+        success: false,
+        error: 'Maaf, layanan AI sedang mengalami gangguan. Silakan coba lagi dalam beberapa saat.',
+        detail: error.message,
+      });
+    }
     next(error);
   }
 };

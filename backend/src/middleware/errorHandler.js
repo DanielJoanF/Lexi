@@ -38,6 +38,10 @@ const errorHandler = (err, req, res, _next) => {
       statusCode = 504;
       break;
 
+    case 'ALL_PROVIDERS_FAILED':
+      statusCode = 503;
+      break;
+
     default:
       statusCode = err.statusCode || 500;
   }
