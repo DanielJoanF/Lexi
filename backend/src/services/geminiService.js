@@ -50,6 +50,55 @@ const responseSchema = {
 };
 
 /**
+ * generateContentWithRetry — Helper untuk mengirim request ke Gemini API dengan retry & exponential backoff.
+ * 
+ * @param {string} modelName — Nama model Gemini
+ * @param {string} prompt — Prompt teks yang dikirim
+ * @param {object} schema — Schema output terstruktur
+ * @param {object} options — Option object (seperti signal untuk AbortController)
+ * @param {number} maxRetries — Jumlah maksimum percobaan
+ */
+async function generateContentWithRetry(modelName, prompt, schema, options, maxRetries = 3) {
+  let attempt = 0;
+  let delay = 1000; // Mulai dari 1 detik
+
+  while (attempt < maxRetries) {
+    try {
+      const model = genAI.getGenerativeModel({
+        model: modelName,
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: schema,
+        },
+      });
+
+      return await model.generateContent(
+        { contents: [{ role: 'user', parts: [{ text: prompt }] }] },
+        options
+      );
+    } catch (error) {
+      attempt++;
+      
+      const isTransientError = 
+        error.status === 503 || 
+        error.status === 429 || 
+        error.message?.includes('503') || 
+        error.message?.includes('429') || 
+        error.message?.includes('Service Unavailable') ||
+        error.message?.includes('RESOURCE_EXHAUSTED');
+
+      if (isTransientError && attempt < maxRetries) {
+        console.warn(`[Gemini] Attempt ${attempt} failed with transient error: ${error.message}. Retrying in ${delay}ms...`);
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        delay *= 2; // Exponential backoff
+      } else {
+        throw error;
+      }
+    }
+  }
+}
+
+/**
  * simplifyText — Mengirim teks ke Gemini API untuk disederhanakan.
  *
  * @param {string} rawText — Teks asli yang akan diproses
@@ -82,15 +131,6 @@ export async function simplifyText(rawText, language = 'id') {
     throw err;
   }
 
-  // --- Inisialisasi model dengan konfigurasi structured output ---
-  const model = genAI.getGenerativeModel({
-    model: GEMINI_MODEL,
-    generationConfig: {
-      responseMimeType: 'application/json',
-      responseSchema,
-    },
-  });
-
   const languageLabel = language === 'id' ? 'Bahasa Indonesia' : language;
 
   const prompt = `Kamu adalah asisten AI yang membantu menyederhanakan teks agar mudah dipahami oleh anak sekolah dan orang dengan kesulitan membaca (disleksia).
@@ -106,15 +146,31 @@ Tugas kamu:
 2. **Buat ringkasan** berupa 3 sampai 5 poin kunci dari teks tersebut.
 3. **Identifikasi 3 sampai 7 kata sulit** yang ada di teks asli, dan berikan definisi sederhananya (sesuai level bahasa anak sekolah dasar/menengah).`;
 
-  // --- Kirim request ke Gemini dengan timeout ---
+  // --- Kirim request ke Gemini dengan timeout, retry, & fallback ---
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
-    const result = await model.generateContent(
-      { contents: [{ role: 'user', parts: [{ text: prompt }] }] },
-      { signal: controller.signal }
-    );
+    let result;
+    try {
+      result = await generateContentWithRetry(GEMINI_MODEL, prompt, responseSchema, { signal: controller.signal }, 3);
+    } catch (error) {
+      // Jika model utama gagal karena transient error (503/429), dan model utama bukan gemini-2.0-flash, coba fallback ke gemini-2.0-flash
+      const isTransientError = 
+        error.status === 503 || 
+        error.status === 429 || 
+        error.message?.includes('503') || 
+        error.message?.includes('429') || 
+        error.message?.includes('Service Unavailable') ||
+        error.message?.includes('RESOURCE_EXHAUSTED');
+        
+      if (isTransientError && GEMINI_MODEL !== 'gemini-2.5-flash-lite') {
+        console.warn(`[Gemini] Primary model ${GEMINI_MODEL} failed. Falling back to gemini-2.5-flash-lite...`);
+        result = await generateContentWithRetry('gemini-2.5-flash-lite', prompt, responseSchema, { signal: controller.signal }, 2);
+      } else {
+        throw error;
+      }
+    }
 
     clearTimeout(timeoutId);
 
