@@ -3,10 +3,11 @@
 
 import { useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { 
-  Upload, Sparkles, Volume2, FileText, 
+import {
+  Upload, Sparkles, Volume2, FileText,
   CheckCircle, Zap, BookOpen, Play, Pause, Loader2,
-  HelpCircle, ChevronDown, ChevronUp, Info, Users, Award
+  HelpCircle, ChevronDown, ChevronUp, Info, Users, Award,
+  ArrowRight, Rocket
 } from 'lucide-react'
 import { useAccessibility } from '@/context/AccessibilityContext'
 
@@ -18,7 +19,7 @@ export default function HomePage() {
   const [progress, setProgress] = useState(0)
   const [statusText, setStatusText] = useState('')
   const [openFaq, setOpenFaq] = useState(null)
-  
+
   // State untuk Live Demo suara
   const [isPlayingDemo, setIsPlayingDemo] = useState(false)
   const utteranceRef = useRef(null)
@@ -36,7 +37,7 @@ export default function HomePage() {
     }
 
     const text = "Halo! Saya Lexi, asisten AI Anda. Saya akan membantu Anda membaca dengan lebih nyaman."
-    
+
     // Cek apakah browser mendukung Speech Synthesis
     if (!window.speechSynthesis) {
       alert('Browser Anda tidak mendukung fitur text-to-speech. Silakan gunakan Chrome, Edge, atau Safari terbaru.')
@@ -45,31 +46,31 @@ export default function HomePage() {
 
     // Hentikan suara yang sedang berjalan
     window.speechSynthesis.cancel()
-    
+
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.lang = 'id-ID' // Bahasa Indonesia
     utterance.rate = 0.9 // Kecepatan bicara (0.8 - 1.2)
     utterance.pitch = 1.0 // Nada suara
     utterance.volume = 1.0 // Volume
-    
+
     utterance.onstart = () => {
       setIsPlayingDemo(true)
       console.log('Demo audio started')
     }
-    
+
     utterance.onend = () => {
       setIsPlayingDemo(false)
       utteranceRef.current = null
       console.log('Demo audio ended')
     }
-    
+
     utterance.onerror = (event) => {
       console.error('Speech synthesis error:', event)
       setIsPlayingDemo(false)
       utteranceRef.current = null
       alert('Gagal memutar suara. Silakan coba lagi.')
     }
-    
+
     utteranceRef.current = utterance
     window.speechSynthesis.speak(utterance)
   }
@@ -106,7 +107,7 @@ export default function HomePage() {
     setIsProcessing(true)
     setProgress(0)
     setStatusText('Membaca file...')
-    
+
     for (let i = 0; i <= 100; i += 25) {
       setProgress(i)
       await new Promise(r => setTimeout(r, 500))
@@ -115,9 +116,9 @@ export default function HomePage() {
       if (i === 75) setStatusText('Menyederhanakan bahasa...')
       if (i === 100) setStatusText('Selesai!')
     }
-    
+
     const extractedText = `File: ${file.name}\nUkuran: ${(file.size / 1024).toFixed(2)} KB\n\nIni adalah teks yang diekstrak dari file yang Anda upload.`
-    
+
     const newDoc = {
       id: Date.now(),
       fileName: file.name,
@@ -131,23 +132,16 @@ export default function HomePage() {
       difficultWords: [],
       createdAt: new Date().toISOString()
     }
-    
+
     const existingDocs = JSON.parse(localStorage.getItem('lexi_documents') || '[]')
     localStorage.setItem('lexi_documents', JSON.stringify([newDoc, ...existingDocs].slice(0, 20)))
-    
+
     setIsProcessing(false)
     router.push(`/reader/${newDoc.id}`)
   }
 
   const handleUploadClick = () => {
-    const input = document.createElement('input')
-    input.type = 'file'
-    input.accept = 'image/*,.pdf,.docx'
-    input.onchange = (e) => {
-      const file = e.target.files[0]
-      if (file) processUploadedFile(file)
-    }
-    input.click()
+    router.push('/upload')
   }
 
   const features = [
@@ -208,7 +202,7 @@ export default function HomePage() {
       <section className="min-h-[calc(100vh-64px)] flex items-center">
         <div className="container-custom py-12 md:py-20">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
-            
+
             {/* LEFT COLUMN */}
             <div>
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--primary-light)] text-[var(--primary)] text-sm font-medium mb-6">
@@ -222,9 +216,9 @@ export default function HomePage() {
                   Lebih Mudah
                 </span>
               </h1>
-              
+
               <p className="text-lg md:text-xl text-[var(--text-secondary)] mb-8 leading-relaxed">
-                Upload PDF, gambar, atau dokumen Word — AI akan membaca, meringkas, 
+                Upload PDF, gambar, atau dokumen Word — AI akan membaca, meringkas,
                 dan menyederhanakan bahasa untuk kenyamanan membaca Anda.
               </p>
 
@@ -252,35 +246,30 @@ export default function HomePage() {
 
             {/* RIGHT COLUMN */}
             <div>
-              <div
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                className={`relative border-2 border-dashed rounded-2xl p-8 transition-all cursor-pointer ${
-                  isDragging
-                    ? 'border-[var(--primary)] bg-[var(--primary-light)] scale-[1.01]'
-                    : 'border-[var(--border)] hover:border-[var(--primary)] hover:bg-[var(--bg-tertiary)]'
-                }`}
-              >
-                <div className="flex flex-col items-center gap-4">
-                  <div className="w-24 h-24 rounded-full bg-gradient-to-br from-[var(--primary)]/10 to-[var(--secondary)]/10 flex items-center justify-center">
-                    <Upload className="w-12 h-12 text-[var(--primary)]" />
+              <div className="flex flex-col items-center justify-center py-10">
+                <div className="relative mb-6">
+                  <div className="absolute -inset-4 bg-gradient-to-r from-[var(--primary)] to-[var(--secondary)] rounded-full blur-xl opacity-30 animate-pulse"></div>
+                  <div className="relative w-28 h-28 rounded-full bg-gradient-to-br from-[var(--primary)] to-[var(--secondary)] flex items-center justify-center shadow-2xl">
+                    <Rocket className="w-14 h-14 text-white" />
                   </div>
-                  
-                  <div className="text-center">
-                    <p className="text-xl font-semibold text-[var(--text-primary)]">Upload Dokumen</p>
-                    <p className="text-sm text-[var(--text-muted)] mt-2">
-                      atau drop file, paste gambar atau URL
-                    </p>
-                  </div>
-                  
-                  <button 
-                    onClick={handleUploadClick}
-                    className="mt-2 px-8 py-3 rounded-xl bg-gradient-to-r from-[var(--primary)] to-[var(--secondary)] text-white font-medium hover:shadow-lg transition-all"
-                  >
-                    Pilih File
-                  </button>
                 </div>
+
+                <div className="text-center mb-8">
+                  <h2 className="text-3xl font-bold text-[var(--text-primary)] mb-3">Siap untuk Mulai?</h2>
+                  <p className="text-[var(--text-secondary)] text-lg max-w-md mx-auto">
+                    Rasakan pengalaman membaca yang lebih mudah dan nyaman dengan asisten AI Lexi.
+                  </p>
+                </div>
+
+                <button
+                  onClick={handleUploadClick}
+                  className="px-8 py-4 rounded-full bg-gradient-to-r from-[var(--primary)] to-[var(--secondary)] text-white font-semibold text-lg hover:shadow-lg hover:scale-[1.02] transition-all flex items-center gap-3 group"
+                >
+                  <span>Menuju Halaman Upload</span>
+                  <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center group-hover:bg-white/30 transition-colors">
+                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </button>
               </div>
 
               {/* Live Demo Preview - DIPERBAIKI */}
@@ -337,8 +326,8 @@ export default function HomePage() {
               Latar Belakang
             </h2>
             <p className="text-[var(--text-secondary)] max-w-3xl mx-auto leading-relaxed">
-              Lexi lahir dari keprihatinan terhadap kesulitan yang dialami penderita disleksia 
-              dalam membaca teks panjang. Disleksia mempengaruhi 10-20% populasi dunia, 
+              Lexi lahir dari keprihatinan terhadap kesulitan yang dialami penderita disleksia
+              dalam membaca teks panjang. Disleksia mempengaruhi 10-20% populasi dunia,
               namun masih sedikit alat bantu membaca yang terjangkau dan mudah diakses.
             </p>
           </div>
@@ -363,9 +352,9 @@ export default function HomePage() {
 
           <div className="mt-8 p-6 rounded-xl bg-[var(--primary-light)] border border-[var(--border)]">
             <p className="text-[var(--text-primary)] leading-relaxed text-center">
-              <strong className="text-[var(--primary)]">Misi Lexi:</strong> Memberikan akses membaca yang nyaman 
-              dan inklusif bagi semua orang, terutama mereka yang memiliki kebutuhan khusus seperti disleksia, 
-              low vision, dan ADHD. Dengan teknologi AI, Lexi menyederhanakan bahasa dan menyajikan teks 
+              <strong className="text-[var(--primary)]">Misi Lexi:</strong> Memberikan akses membaca yang nyaman
+              dan inklusif bagi semua orang, terutama mereka yang memiliki kebutuhan khusus seperti disleksia,
+              low vision, dan ADHD. Dengan teknologi AI, Lexi menyederhanakan bahasa dan menyajikan teks
               dalam format yang mudah dipahami.
             </p>
           </div>
@@ -429,7 +418,7 @@ export default function HomePage() {
                     <ChevronDown className="w-5 h-5 text-[var(--text-muted)]" />
                   )}
                 </button>
-                
+
                 {openFaq === index && (
                   <div className="px-6 pb-4 pt-0 border-t border-[var(--border)] mt-2">
                     <p className="text-[var(--text-secondary)] leading-relaxed pt-3">
@@ -453,7 +442,7 @@ export default function HomePage() {
             <p className="text-white/90 mb-6">
               Gratis, tanpa daftar, langsung pakai
             </p>
-            <button 
+            <button
               onClick={handleUploadClick}
               className="px-8 py-3 rounded-xl font-semibold hover:shadow-lg transition-all flex items-center gap-2 mx-auto"
               style={ctaButtonStyle}

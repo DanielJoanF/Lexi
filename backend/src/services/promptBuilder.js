@@ -79,9 +79,10 @@ Gunakan analogi yang dekat dengan kehidupan sehari-hari.`;
  *
  * @param {string} inputText — Pesan terbaru dari pengguna
  * @param {Array<{role: string, content: string}>} history — Riwayat percakapan
+ * @param {string} contextText — Konteks dokumen yang sedang dibahas (opsional)
  * @returns {string} System prompt lengkap
  */
-function buildChatPrompt(inputText, history = []) {
+function buildChatPrompt(inputText, history = [], contextText = null) {
   // Format riwayat percakapan menjadi string kontekstual
   let historyBlock = '';
   if (Array.isArray(history) && history.length > 0) {
@@ -100,6 +101,22 @@ ${formattedHistory}
 `;
   }
 
+  let contextBlock = '';
+  if (contextText) {
+    contextBlock = `
+Konteks Dokumen yang sedang dibahas:
+---
+${contextText.substring(0, 15000)}
+---
+`;
+  }
+
+  const CHAT_OUTPUT_FORMAT = `Kamu WAJIB memberikan respons HANYA dalam format JSON dengan struktur berikut:
+{
+  "reply": "[Jawaban dari Lexi yang ramah, sederhana, dan informatif sesuai konteks percakapan]"
+}
+Pastikan respons adalah JSON murni yang bisa di-parse.`;
+
   return `Kamu adalah Lexi, asisten AI yang sabar dan ramah.
 Tugasmu: menjawab pertanyaan dengan cara mudah dipahami.
 Target pengguna: penyandang disleksia dan disabilitas kognitif.
@@ -113,7 +130,8 @@ Aturan tambahan untuk chat:
 - Bersikap menyemangati dan positif.
 - Gunakan contoh nyata dari kehidupan sehari-hari.
 
-${OUTPUT_FORMAT}
+${CHAT_OUTPUT_FORMAT}
+${contextBlock}
 ${historyBlock}
 Pesan pengguna sekarang:
 ---

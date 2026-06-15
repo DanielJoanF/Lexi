@@ -53,11 +53,16 @@ export function AccessibilityProvider({ children }) {
       root.classList.remove('font-dyslexic')
     }
     
-    // Apply font size
-    const fontSize = Math.round(16 * (settings.fontSizePercent / 100))
-    body.style.fontSize = `${fontSize}px`
-    body.style.lineHeight = settings.lineHeight
-    body.style.letterSpacing = `${settings.letterSpacing / 100}em`
+    // Hapus inline styles dari body yang memengaruhi seluruh UI
+    body.style.fontSize = ''
+    body.style.lineHeight = ''
+    body.style.letterSpacing = ''
+
+    // Set CSS variables di :root untuk dipakai oleh .reader-content saja
+    const fontSize = `${Math.round(16 * (settings.fontSizePercent / 100))}px`
+    root.style.setProperty('--accessibility-font-size', fontSize)
+    root.style.setProperty('--accessibility-line-height', settings.lineHeight)
+    root.style.setProperty('--accessibility-letter-spacing', `${settings.letterSpacing / 100}em`)
     
   }, [settings, isLoaded])
 
