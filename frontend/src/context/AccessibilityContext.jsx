@@ -1,12 +1,14 @@
+// frontend/src/context/AccessibilityContext.jsx
 'use client'
 
 import { createContext, useContext, useState, useEffect } from 'react'
 
 const AccessibilityContext = createContext()
 
+// INI YANG DIUBAH - DEFAULT SETTINGS
 const DEFAULT_SETTINGS = {
-  theme: 'light',
-  fontType: 'standard',
+  theme: 'light',        // ← Sudah light (default)
+  fontType: 'standard',  // 'standard' or 'dyslexic'
   fontSizePercent: 100,
   lineHeight: 1.5,
   letterSpacing: 0,
@@ -35,14 +37,14 @@ export function AccessibilityProvider({ children }) {
     localStorage.setItem('lexi_accessibility', JSON.stringify(settings))
     
     const root = document.documentElement
+    const body = document.body
     
-    // Apply theme to HTML element
-    root.classList.remove('dark', 'high-contrast')
+    // Apply theme ke HTML
+    root.classList.remove('dark')
     if (settings.theme === 'dark') {
       root.classList.add('dark')
-    } else if (settings.theme === 'high-contrast') {
-      root.classList.add('high-contrast')
     }
+    // Jika theme === 'light', tidak ada class yang ditambahkan (default)
     
     // Apply dyslexic font
     if (settings.fontType === 'dyslexic') {
@@ -51,13 +53,11 @@ export function AccessibilityProvider({ children }) {
       root.classList.remove('font-dyslexic')
     }
     
-    // Apply font size and spacing
+    // Apply font size
     const fontSize = Math.round(16 * (settings.fontSizePercent / 100))
-    document.body.style.fontSize = `${fontSize}px`
-    document.body.style.lineHeight = settings.lineHeight
-    document.body.style.letterSpacing = `${settings.letterSpacing / 100}em`
-    
-    console.log('Theme applied:', settings.theme, '| Mode:', settings.fontType)
+    body.style.fontSize = `${fontSize}px`
+    body.style.lineHeight = settings.lineHeight
+    body.style.letterSpacing = `${settings.letterSpacing / 100}em`
     
   }, [settings, isLoaded])
 
@@ -66,11 +66,16 @@ export function AccessibilityProvider({ children }) {
   }
 
   const resetSettings = () => {
-    setSettings(DEFAULT_SETTINGS)
+    setSettings(DEFAULT_SETTINGS)  // Reset ke light mode
   }
 
+  const availableThemes = [
+    { id: 'light', name: 'Terang' },
+    { id: 'dark', name: 'Gelap' },
+  ]
+
   return (
-    <AccessibilityContext.Provider value={{ settings, updateSettings, resetSettings }}>
+    <AccessibilityContext.Provider value={{ settings, updateSettings, resetSettings, availableThemes }}>
       {children}
     </AccessibilityContext.Provider>
   )
