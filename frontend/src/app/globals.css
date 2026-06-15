@@ -168,6 +168,20 @@ button, a, label, input, textarea, select,
 h1 {
   font-size: calc(var(--accessibility-font-size, 16px) * 2) !important;
 }
+h1 span, h2 span, h3 span, h4 span, h5 span, h6 span {
+  font-size: inherit !important;
+}
+.hero-title {
+  font-size: calc(var(--accessibility-font-size, 16px) * 2.5) !important;
+}
+@media (min-width: 768px) {
+  .hero-title {
+    font-size: calc(var(--accessibility-font-size, 16px) * 3.5) !important;
+  }
+}
+.hero-title span {
+  font-size: inherit !important;
+}
 h2 {
   font-size: calc(var(--accessibility-font-size, 16px) * 1.75) !important;
 }

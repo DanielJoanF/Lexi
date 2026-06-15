@@ -264,7 +264,7 @@ export default function HomePage() {
                 <span>100% Otomatis dan Gratis</span>
               </div>
 
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-[var(--text-primary)] mb-6 leading-tight">
+              <h1 className="hero-title font-bold text-[var(--text-primary)] mb-6 leading-tight">
                 Baca Jadi{' '}
                 <span className="bg-gradient-to-r from-[var(--primary)] to-[var(--secondary)] bg-clip-text text-transparent">
                   Lebih Mudah
@@ -486,28 +486,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-16">
-        <div className="container-custom text-center">
-          <div className="bg-gradient-to-r from-[var(--primary)] to-[var(--secondary)] rounded-2xl p-8 md:p-12">
-            <h2 className="text-2xl md:text-3xl font-bold text-white mb-4">
-              Siap Membaca Lebih Nyaman?
-            </h2>
-            <p className="text-white/90 mb-6">
-              Gratis, tanpa daftar, langsung pakai
-            </p>
-            <button
-              onClick={handleUploadClick}
-              className="px-8 py-3 rounded-xl font-semibold hover:shadow-lg transition-all flex items-center gap-2 mx-auto"
-              style={ctaButtonStyle}
-            >
-              <Upload className="w-5 h-5" />
-              Upload Sekarang
-            </button>
-            <p className="text-white/70 text-sm mt-4">Tidak perlu kartu kredit · Tanpa registrasi</p>
-          </div>
-        </div>
-      </section>
+
     </div>
   )
 }

@@ -129,6 +129,18 @@ export default function TTSControls({ text, onWordBoundary }) {
     const requestId = Math.random().toString(36).substring(7)
     currentRequestRef.current = requestId
 
+    // SINKRON: Buat audio element dan pancing izin play dari browser (user gesture) menggunakan audio hening singkat
+    const audio = new Audio()
+    audio.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA'
+    audioRef.current = audio
+    isCloudTtsRef.current = true
+
+    try {
+      await audio.play()
+    } catch (e) {
+      console.warn('[TTS] Gagal inisialisasi audio hening:', e.message)
+    }
+
     try {
       // Fetch audio from backend (ElevenLabs TTS)
       const blobUrl = await fetchTtsAudio(slicedText)
@@ -138,7 +150,8 @@ export default function TTSControls({ text, onWordBoundary }) {
         return
       }
 
-      const audio = new Audio(blobUrl)
+      // Pasang audio asli dari blob URL
+      audio.src = blobUrl
       let hasStartedPlaying = false
       
       audio.onplay = () => {
@@ -169,9 +182,7 @@ export default function TTSControls({ text, onWordBoundary }) {
         }
       }
 
-      audioRef.current = audio
       audioUrlRef.current = blobUrl
-      isCloudTtsRef.current = true
 
       // Word boundary is not supported for cloud audio stream, clear highlight
       if (onWordBoundary) onWordBoundary(null)

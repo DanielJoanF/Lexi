@@ -113,6 +113,19 @@ export function useTTS() {
     setActiveSection(sectionId)
     setIsPaused(false)
 
+    // SINKRON: Buat audio element dan pancing izin play dari browser (user gesture) menggunakan audio hening singkat
+    const audio = new Audio()
+    audio.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA'
+    audioRef.current = audio
+    isCloudTtsRef.current = true
+
+    // Pancing play hening. Ini meregistrasi elemen audio ke gesture pengguna agar tidak terblokir autoplay policy setelah await.
+    try {
+      await audio.play()
+    } catch (e) {
+      console.warn('[TTS] Gagal inisialisasi audio hening:', e.message)
+    }
+
     try {
       console.log('[TTS] Mencoba ElevenLabs untuk bagian:', sectionId)
       const blobUrl = await fetchTtsAudio(cleanText)
@@ -123,7 +136,8 @@ export function useTTS() {
         return
       }
 
-      const audio = new Audio(blobUrl)
+      // Pasang audio asli dari blob URL
+      audio.src = blobUrl
       let hasStartedPlaying = false
 
       audio.onplaying = () => {
@@ -149,10 +163,7 @@ export function useTTS() {
         }
       }
 
-      audioRef.current = audio
       audioUrlRef.current = blobUrl
-      isCloudTtsRef.current = true
-
       await audio.play()
     } catch (err) {
       // Jika request ini sudah digantikan oleh request baru, abaikan error-nya

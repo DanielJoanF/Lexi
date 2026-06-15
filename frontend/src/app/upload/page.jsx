@@ -11,6 +11,7 @@ import {
 import { useFileProcessor, SUPPORTED_TYPES } from '@/hooks/useFileProcessor'
 import { useAccessibility } from '@/context/AccessibilityContext'
 import { sendChat } from '@/services/api'
+import { useTTS } from '@/hooks/useTTS'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
 
@@ -281,79 +282,33 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
   const { settings } = useAccessibility()
   const isHighContrast = settings.theme === 'high-contrast'
   
-  // State untuk TTS
-  const [activeSectionId, setActiveSectionId] = useState(null)
-  const activeSpeechRef = useRef(null)     // { text, sectionId }
-  const utteranceTokenRef = useRef(0)      // token unik tiap utterance
-
-  // Helper internal: mulai utterance baru dengan kecepatan terkini
-  const startUtterance = useCallback((text, sectionId) => {
-    window.speechSynthesis.cancel()
-    const token = ++utteranceTokenRef.current  // token baru — invalidasi callback utterance lama
-
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.lang = 'id-ID'
-    utterance.rate = settings.ttsSpeed || 0.9
-    utterance.pitch = 1.0
-
-    // Hanya utterance dengan token terkini yang boleh mengubah state
-    utterance.onend = () => {
-      if (utteranceTokenRef.current === token) {
-        setActiveSectionId(null)
-        activeSpeechRef.current = null
-      }
-    }
-    utterance.onerror = () => {
-      if (utteranceTokenRef.current === token) {
-        setActiveSectionId(null)
-        activeSpeechRef.current = null
-      }
-    }
-
-    window.speechSynthesis.speak(utterance)
-    setActiveSectionId(sectionId)
-    activeSpeechRef.current = { text, sectionId }
-  }, [settings.ttsSpeed])
-
-  // ── Restart otomatis saat kecepatan berubah & TTS sedang aktif ──
-  useEffect(() => {
-    if (activeSpeechRef.current) {
-      const { text, sectionId } = activeSpeechRef.current
-      startUtterance(text, sectionId)
-    }
-  }, [settings.ttsSpeed]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Fungsi TTS untuk membacakan teks
-  const speak = (text, sectionId) => {
-    if (!window.speechSynthesis) {
-      alert('Browser tidak mendukung text-to-speech')
-      return
-    }
-    // Jika section yang sama diklik, hentikan suara
-    if (activeSectionId === sectionId) {
-      window.speechSynthesis.cancel()
-      setActiveSectionId(null)
-      activeSpeechRef.current = null
-      return
-    }
-    startUtterance(text, sectionId)
-  }
+  // Hook untuk TTS
+  const tts = useTTS()
 
   // Komponen TTS Button
   const TTSButton = ({ text, sectionId }) => {
-    const isActive = activeSectionId === sectionId
+    const isActive = tts.activeSection === sectionId
+    const isPaused = isActive && tts.isPaused
+    const isPlaying = isActive && !tts.isPaused
+
     return (
       <button
-        onClick={() => speak(text, sectionId)}
+        onClick={() => {
+          if (isPlaying) {
+            tts.pause(sectionId)
+          } else {
+            tts.speak(text, sectionId)
+          }
+        }}
         className={`flex items-center gap-2 px-3 py-1.5 rounded-lg transition-all duration-200 text-xs font-medium ${
           isActive
             ? 'bg-amber-500 text-white'
             : 'bg-[var(--primary-light)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white'
         }`}
-        aria-label={isActive ? 'Berhenti membaca' : 'Dengarkan'}
+        aria-label={isActive ? (isPaused ? 'Lanjutkan membaca' : 'Berhenti membaca') : 'Dengarkan'}
       >
-        {isActive ? <Square className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
-        <span>{isActive ? 'Berhenti' : 'Dengarkan'}</span>
+        {isPlaying ? <Square className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
+        <span>{isPlaying ? 'Berhenti' : (isPaused ? 'Lanjutkan' : 'Dengarkan')}</span>
       </button>
     )
   }
