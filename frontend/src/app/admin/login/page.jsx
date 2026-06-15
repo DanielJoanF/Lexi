@@ -91,7 +91,7 @@ export default function AdminLoginPage() {
             <div className="flex items-center gap-4 mb-8">
               <div className="w-20 h-20 flex items-center justify-center flex-shrink-0">
                 <Image
-                  src="/images/Logo1.png"
+                  src="/images/logo1.png"
                   alt="Lexi Logo"
                   width={80}
                   height={80}

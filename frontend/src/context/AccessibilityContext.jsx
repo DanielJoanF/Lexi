@@ -5,10 +5,9 @@ import { createContext, useContext, useState, useEffect } from 'react'
 
 const AccessibilityContext = createContext()
 
-// INI YANG DIUBAH - DEFAULT SETTINGS
 const DEFAULT_SETTINGS = {
-  theme: 'light',        // ← Sudah light (default)
-  fontType: 'standard',  // 'standard' or 'dyslexic'
+  theme: 'light',
+  fontType: 'standard',
   fontSizePercent: 100,
   lineHeight: 1.5,
   letterSpacing: 0,
@@ -39,30 +38,48 @@ export function AccessibilityProvider({ children }) {
     const root = document.documentElement
     const body = document.body
     
-    // Apply theme ke HTML
+    // 1. Apply theme
     root.classList.remove('dark')
     if (settings.theme === 'dark') {
       root.classList.add('dark')
     }
-    // Jika theme === 'light', tidak ada class yang ditambahkan (default)
     
-    // Apply dyslexic font
+    // 2. Apply dyslexic font
     if (settings.fontType === 'dyslexic') {
       root.classList.add('font-dyslexic')
     } else {
       root.classList.remove('font-dyslexic')
     }
     
-    // Hapus inline styles dari body yang memengaruhi seluruh UI
-    body.style.fontSize = ''
-    body.style.lineHeight = ''
-    body.style.letterSpacing = ''
-
-    // Set CSS variables di :root untuk dipakai oleh .reader-content saja
-    const fontSize = `${Math.round(16 * (settings.fontSizePercent / 100))}px`
-    root.style.setProperty('--accessibility-font-size', fontSize)
-    root.style.setProperty('--accessibility-line-height', settings.lineHeight)
-    root.style.setProperty('--accessibility-letter-spacing', `${settings.letterSpacing / 100}em`)
+    // 3. Apply reduce motion
+    if (settings.reduceMotion) {
+      root.classList.add('reduce-motion')
+    } else {
+      root.classList.remove('reduce-motion')
+    }
+    
+    // 4. Hitung nilai aksesibilitas
+    const fontSize = Math.round(16 * (settings.fontSizePercent / 100))
+    const lineHeight = settings.lineHeight
+    const letterSpacing = settings.letterSpacing / 100
+    
+    // 5. Set CSS variables
+    root.style.setProperty('--accessibility-font-size', `${fontSize}px`)
+    root.style.setProperty('--accessibility-line-height', lineHeight)
+    root.style.setProperty('--accessibility-letter-spacing', `${letterSpacing}em`)
+    
+    // 6. Apply langsung ke body untuk semua elemen
+    body.style.fontSize = `${fontSize}px`
+    body.style.lineHeight = lineHeight
+    body.style.letterSpacing = `${letterSpacing}em`
+    
+    console.log('Accessibility updated:', {
+      fontSize: `${fontSize}px`,
+      lineHeight: lineHeight,
+      letterSpacing: `${letterSpacing}em`,
+      theme: settings.theme,
+      fontType: settings.fontType
+    })
     
   }, [settings, isLoaded])
 
@@ -71,7 +88,7 @@ export function AccessibilityProvider({ children }) {
   }
 
   const resetSettings = () => {
-    setSettings(DEFAULT_SETTINGS)  // Reset ke light mode
+    setSettings(DEFAULT_SETTINGS)
   }
 
   const availableThemes = [

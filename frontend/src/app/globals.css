@@ -150,19 +150,107 @@
   word-spacing: 0.16em !important;
 }
 
+/* ============================================
+   AKSESIBILITAS GLOBAL - UNTUK SEMUA TEKS
+   ============================================ */
+
 :root {
   --accessibility-font-size: 16px;
   --accessibility-line-height: 1.5;
   --accessibility-letter-spacing: 0em;
 }
 
-.reader-content {
+/* Terapkan ke semua elemen teks di halaman */
+body,
+p, span, li, div, h1, h2, h3, h4, h5, h6,
+button, a, label, input, textarea, select,
+.card-modern, .card, .step-card {
   font-size: var(--accessibility-font-size, 16px) !important;
   line-height: var(--accessibility-line-height, 1.5) !important;
   letter-spacing: var(--accessibility-letter-spacing, 0em) !important;
 }
 
-/* Chat Bubble Styles */
+/* Heading tetap proporsional */
+h1 {
+  font-size: calc(var(--accessibility-font-size, 16px) * 2) !important;
+}
+h2 {
+  font-size: calc(var(--accessibility-font-size, 16px) * 1.75) !important;
+}
+h3 {
+  font-size: calc(var(--accessibility-font-size, 16px) * 1.5) !important;
+}
+h4 {
+  font-size: calc(var(--accessibility-font-size, 16px) * 1.25) !important;
+}
+h5 {
+  font-size: calc(var(--accessibility-font-size, 16px) * 1.1) !important;
+}
+h6 {
+  font-size: var(--accessibility-font-size, 16px) !important;
+  font-weight: 600;
+}
+
+/* Reader content tetap dengan pengaturan khusus untuk kenyamanan membaca */
+.reader-content {
+  font-size: var(--accessibility-font-size, 18px) !important;
+  line-height: var(--accessibility-line-height, 1.8) !important;
+  letter-spacing: var(--accessibility-letter-spacing, 0.08em) !important;
+}
+
+/* Chat response */
+.chat-response {
+  font-size: var(--accessibility-font-size, 16px) !important;
+  line-height: var(--accessibility-line-height, 1.6) !important;
+  letter-spacing: var(--accessibility-letter-spacing, 0.08em) !important;
+}
+
+/* Navbar items */
+nav button, nav a, .navbar-item {
+  font-size: var(--accessibility-font-size, 14px) !important;
+}
+
+/* Modal content */
+.modal-content, .settings-panel {
+  font-size: var(--accessibility-font-size, 14px) !important;
+}
+
+/* Small text tetap proporsional */
+.text-xs {
+  font-size: calc(var(--accessibility-font-size, 16px) * 0.75) !important;
+}
+.text-sm {
+  font-size: calc(var(--accessibility-font-size, 16px) * 0.875) !important;
+}
+.text-base {
+  font-size: var(--accessibility-font-size, 16px) !important;
+}
+.text-lg {
+  font-size: calc(var(--accessibility-font-size, 16px) * 1.125) !important;
+}
+.text-xl {
+  font-size: calc(var(--accessibility-font-size, 16px) * 1.25) !important;
+}
+.text-2xl {
+  font-size: calc(var(--accessibility-font-size, 16px) * 1.5) !important;
+}
+.text-3xl {
+  font-size: calc(var(--accessibility-font-size, 16px) * 1.875) !important;
+}
+.text-4xl {
+  font-size: calc(var(--accessibility-font-size, 16px) * 2.25) !important;
+}
+.text-5xl {
+  font-size: calc(var(--accessibility-font-size, 16px) * 3) !important;
+}
+.text-6xl {
+  font-size: calc(var(--accessibility-font-size, 16px) * 3.75) !important;
+}
+
+/* ============================================
+   CHAT BUBBLE STYLES
+   ============================================ */
+
 .chat-assistant-bubble {
   background-color: var(--bg-tertiary);
   color: var(--text-primary);
