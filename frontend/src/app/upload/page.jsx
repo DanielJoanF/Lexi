@@ -5,13 +5,12 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import {
   Upload, CheckCircle2, MessageCircle, Send, Loader2,
   RotateCcw, BookOpen, ChevronDown, ChevronUp, Lightbulb,
-  Volume2, Square, X, FileText, Image as ImageIcon, File,
+  Volume2, Square, X, FileText, Image as ImageIcon, File as FileIcon,
   Camera, FolderOpen, Sparkles
 } from 'lucide-react'
 import { useFileProcessor, SUPPORTED_TYPES } from '@/hooks/useFileProcessor'
 import { useAccessibility } from '@/context/AccessibilityContext'
 import { sendChat } from '@/services/api'
-import { useTTS } from '@/hooks/useTTS'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
 
@@ -198,7 +197,7 @@ function FilePreviewComponent({ file, fileType, previewUrl, onRemove }) {
   const getIcon = () => {
     if (fileType === SUPPORTED_TYPES.IMAGE) return <ImageIcon className="w-10 h-10 text-[var(--primary)]" />
     if (fileType === SUPPORTED_TYPES.PDF) return <FileText className="w-10 h-10 text-[var(--primary)]" />
-    return <File className="w-10 h-10 text-[var(--primary)]" />
+    return <FileIcon className="w-10 h-10 text-[var(--primary)]" />
   }
 
   const getTypeLabel = () => {
@@ -282,23 +281,70 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
   const { settings } = useAccessibility()
   const isHighContrast = settings.theme === 'high-contrast'
   
-  // Hook untuk TTS
-  const tts = useTTS()
-  
-  const [messages, setMessages] = useState([
-    { role: 'assistant', content: `Dokumen "${fileName}" sudah berhasil diproses!\n\nAku sudah membaca dan meringkas isinya. Ada yang ingin kamu tanyakan?` }
-  ])
-  const [input, setInput] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
-  const [showFullText, setShowFullText] = useState(false)
-  const messagesEndRef = useRef(null)
+  // State untuk TTS
+  const [activeSectionId, setActiveSectionId] = useState(null)
+  const activeSpeechRef = useRef(null)     // { text, sectionId }
+  const utteranceTokenRef = useRef(0)      // token unik tiap utterance
+
+  // Helper internal: mulai utterance baru dengan kecepatan terkini
+  const startUtterance = useCallback((text, sectionId) => {
+    window.speechSynthesis.cancel()
+    const token = ++utteranceTokenRef.current  // token baru — invalidasi callback utterance lama
+
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = 'id-ID'
+    utterance.rate = settings.ttsSpeed || 0.9
+    utterance.pitch = 1.0
+
+    // Hanya utterance dengan token terkini yang boleh mengubah state
+    utterance.onend = () => {
+      if (utteranceTokenRef.current === token) {
+        setActiveSectionId(null)
+        activeSpeechRef.current = null
+      }
+    }
+    utterance.onerror = () => {
+      if (utteranceTokenRef.current === token) {
+        setActiveSectionId(null)
+        activeSpeechRef.current = null
+      }
+    }
+
+    window.speechSynthesis.speak(utterance)
+    setActiveSectionId(sectionId)
+    activeSpeechRef.current = { text, sectionId }
+  }, [settings.ttsSpeed])
+
+  // ── Restart otomatis saat kecepatan berubah & TTS sedang aktif ──
+  useEffect(() => {
+    if (activeSpeechRef.current) {
+      const { text, sectionId } = activeSpeechRef.current
+      startUtterance(text, sectionId)
+    }
+  }, [settings.ttsSpeed]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Fungsi TTS untuk membacakan teks
+  const speak = (text, sectionId) => {
+    if (!window.speechSynthesis) {
+      alert('Browser tidak mendukung text-to-speech')
+      return
+    }
+    // Jika section yang sama diklik, hentikan suara
+    if (activeSectionId === sectionId) {
+      window.speechSynthesis.cancel()
+      setActiveSectionId(null)
+      activeSpeechRef.current = null
+      return
+    }
+    startUtterance(text, sectionId)
+  }
 
   // Komponen TTS Button
   const TTSButton = ({ text, sectionId }) => {
-    const isActive = tts.activeSection === sectionId
+    const isActive = activeSectionId === sectionId
     return (
       <button
-        onClick={() => tts.speak(text, sectionId)}
+        onClick={() => speak(text, sectionId)}
         className={`flex items-center gap-2 px-3 py-1.5 rounded-lg transition-all duration-200 text-xs font-medium ${
           isActive
             ? 'bg-amber-500 text-white'
@@ -311,6 +357,16 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
       </button>
     )
   }
+
+
+  // State untuk chat
+  const [messages, setMessages] = useState([
+    { role: 'assistant', content: `Dokumen "${fileName}" sudah berhasil diproses!\n\nAku sudah membaca dan meringkas isinya. Ada yang ingin kamu tanyakan?` }
+  ])
+  const [input, setInput] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [showFullText, setShowFullText] = useState(false)
+  const messagesEndRef = useRef(null)
 
   // High contrast inline styles
   const headerStyle = isHighContrast
@@ -479,14 +535,20 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
               {/* Chat Messages */}
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
                 {messages.map((msg, idx) => (
-                  <div key={idx} className={`flex ${msg.role === 'assistant' ? 'justify-start' : 'justify-end'}`}>
+                  <div key={idx} className={`flex flex-col ${msg.role === 'assistant' ? 'items-start' : 'items-end'}`}>
                     <div className={`max-w-[85%] px-4 py-2 rounded-2xl text-sm ${
-                      msg.role === 'assistant' 
-                        ? 'bg-[var(--bg-tertiary)] text-[var(--text-primary)]' 
+                      msg.role === 'assistant'
+                        ? 'bg-[var(--bg-tertiary)] text-[var(--text-primary)]'
                         : 'bg-[var(--primary)] text-white'
                     }`}>
                       {msg.content}
                     </div>
+                    {/* Tombol Dengarkan — hanya untuk pesan bot */}
+                    {msg.role === 'assistant' && (
+                      <div className="mt-1 ml-1">
+                        <TTSButton text={msg.content} sectionId={`chat-msg-${idx}`} />
+                      </div>
+                    )}
                   </div>
                 ))}
                 {isLoading && (
@@ -537,6 +599,159 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
   )
 }
 
+// ─── Komponen Kamera Nyata (getUserMedia) ─────────────────────────────────────
+function CameraCapture({ onCapture, onClose }) {
+  const videoRef = useRef(null)
+  const canvasRef = useRef(null)
+  const streamRef = useRef(null)
+  const [camError, setCamError] = useState(null)
+  const [isReady, setIsReady] = useState(false)
+  const [facingMode, setFacingMode] = useState('environment') // rear cam default
+
+  const startCamera = useCallback(async (mode = facingMode) => {
+    // Stop stream lama jika ada
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(t => t.stop())
+    }
+    setCamError(null)
+    setIsReady(false)
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: mode, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      })
+      streamRef.current = stream
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream
+        videoRef.current.onloadedmetadata = () => {
+          videoRef.current.play()
+          setIsReady(true)
+        }
+      }
+    } catch (err) {
+      setCamError(
+        err.name === 'NotAllowedError'
+          ? 'Akses kamera ditolak. Izinkan akses kamera di pengaturan browser Anda.'
+          : err.name === 'NotFoundError'
+          ? 'Kamera tidak ditemukan di perangkat ini.'
+          : 'Gagal membuka kamera: ' + err.message
+      )
+    }
+  }, [facingMode])
+
+  useEffect(() => {
+    startCamera()
+    return () => {
+      // Cleanup: matikan semua track saat komponen di-unmount
+      streamRef.current?.getTracks().forEach(t => t.stop())
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleCapture = () => {
+    const video = videoRef.current
+    const canvas = canvasRef.current
+    if (!video || !canvas || !isReady) return
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    canvas.getContext('2d').drawImage(video, 0, 0)
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.92)
+    // Hentikan kamera sebelum callback
+    streamRef.current?.getTracks().forEach(t => t.stop())
+    onCapture(dataUrl)
+  }
+
+  const toggleCamera = () => {
+    const next = facingMode === 'environment' ? 'user' : 'environment'
+    setFacingMode(next)
+    startCamera(next)
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black z-50 flex flex-col">
+      {/* Header */}
+      <div className="flex justify-between items-center px-5 py-4 bg-black/70 backdrop-blur-sm">
+        <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+          <Camera className="w-5 h-5" /> Ambil Foto
+        </h2>
+        <div className="flex items-center gap-2">
+          {/* Toggle depan/belakang */}
+          <button
+            onClick={toggleCamera}
+            className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition"
+            title="Ganti Kamera"
+          >
+            <RotateCcw className="w-5 h-5" />
+          </button>
+          <button
+            onClick={onClose}
+            className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Viewfinder */}
+      <div className="flex-1 relative flex items-center justify-center bg-black overflow-hidden">
+        {camError ? (
+          <div className="text-center px-8">
+            <Camera className="w-16 h-16 text-red-400 mx-auto mb-4" />
+            <p className="text-white text-sm leading-relaxed">{camError}</p>
+            <button
+              onClick={() => startCamera()}
+              className="mt-5 px-6 py-2 bg-[var(--primary)] text-white rounded-xl text-sm"
+            >
+              Coba Lagi
+            </button>
+          </div>
+        ) : (
+          <>
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              className="w-full h-full object-cover"
+              style={{ transform: facingMode === 'user' ? 'scaleX(-1)' : 'none' }}
+            />
+            {/* Overlay frame */}
+            {isReady && (
+              <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+                <div className="w-64 h-64 border-2 border-white/40 rounded-2xl"
+                  style={{
+                    boxShadow: '0 0 0 9999px rgba(0,0,0,0.35)',
+                    borderRadius: '1rem'
+                  }}
+                />
+              </div>
+            )}
+            {!isReady && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <Loader2 className="w-10 h-10 text-white animate-spin" />
+              </div>
+            )}
+          </>
+        )}
+        {/* Canvas tersembunyi untuk capture */}
+        <canvas ref={canvasRef} className="hidden" />
+      </div>
+
+      {/* Shutter button */}
+      <div className="flex items-center justify-center py-8 bg-black/70 backdrop-blur-sm">
+        <button
+          onClick={handleCapture}
+          disabled={!isReady || !!camError}
+          className="w-20 h-20 rounded-full border-4 border-white bg-white/20 hover:bg-white/40
+                     disabled:opacity-40 disabled:cursor-not-allowed
+                     transition-all duration-200 active:scale-95 flex items-center justify-center"
+          title="Ambil Foto"
+        >
+          <div className="w-14 h-14 rounded-full bg-white" />
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export default function UploadPage() {
   const { processFile } = useFileProcessor()
   const [phase, setPhase] = useState('upload')
@@ -551,11 +766,26 @@ export default function UploadPage() {
   const [simplifiedText, setSimplifiedText] = useState('')
   const [summary, setSummary] = useState([])
   const [difficultWords, setDifficultWords] = useState([])
-  
+
   const [config, setConfig] = useState({
     maxUploadSize: 10,
-    allowedFormats: ['PDF', 'PNG', 'JPG', 'DOCX', 'TXT']
+    allowedFormats: ['PDF', 'PNG', 'JPG', 'DOCX', 'TXT', 'PPTX', 'PPT']
   })
+
+  // ── Restore hasil pemrosesan dari sessionStorage saat halaman dibuka ──
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem('lexi_upload_result')
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        setFileName(parsed.fileName || '')
+        setSimplifiedText(parsed.simplifiedText || '')
+        setSummary(Array.isArray(parsed.summary) ? parsed.summary : [])
+        setDifficultWords(Array.isArray(parsed.difficultWords) ? parsed.difficultWords : [])
+        setPhase('results')
+      }
+    } catch {}
+  }, [])
 
   useEffect(() => {
     async function loadSettings() {
@@ -565,7 +795,7 @@ export default function UploadPage() {
         if (data && data.success && data.data) {
           setConfig({
             maxUploadSize: data.data.maxUploadSize || 10,
-            allowedFormats: data.data.allowedFormats || ['PDF', 'PNG', 'JPG', 'DOCX', 'TXT']
+            allowedFormats: data.data.allowedFormats || ['PDF', 'PNG', 'JPG', 'DOCX']
           })
         }
       } catch (err) {
@@ -589,33 +819,24 @@ export default function UploadPage() {
     }
   }, [])
 
-  const handleCameraCapture = useCallback((imageDataUrl) => {
-    const blob = dataURLtoBlob(imageDataUrl)
-    const file = new File([blob], 'camera_capture.jpg', { type: 'image/jpeg' })
-    setSelectedFile(file)
-    setFileType(SUPPORTED_TYPES.IMAGE)
-    setFileName('Foto Kamera')
-    setPreviewUrl(imageDataUrl)
-    setShowCamera(false)
-  }, [])
-
-  const handleProcess = async () => {
-    if (!selectedFile || !fileType) return
+  // ── Inti logika pemrosesan — menerima parameter eksplisit (menghindari stale closure) ──
+  const runProcess = useCallback(async (file, imagePreviewUrl, type) => {
+    if (!file || !type) return
 
     setPhase('processing')
     setProgress(0)
     setError(null)
 
     try {
-      setStatusText(getProgressStatus(fileType, 0))
+      setStatusText(getProgressStatus(type, 0))
 
       const result = await processFile(
-        selectedFile,
-        previewUrl,
-        fileType,
+        file,
+        imagePreviewUrl,
+        type,
         (p) => {
           setProgress(p)
-          setStatusText(getProgressStatus(fileType, p))
+          setStatusText(getProgressStatus(type, p))
         }
       )
 
@@ -625,7 +846,7 @@ export default function UploadPage() {
 
       const newDoc = {
         id: result.documentId || Date.now(),
-        fileName: selectedFile.name,
+        fileName: file.name,
         simplifiedText: result.simplifiedText,
         summary: result.summary,
         difficultWords: result.difficultWords,
@@ -634,15 +855,40 @@ export default function UploadPage() {
       const existingDocs = JSON.parse(localStorage.getItem('lexi_documents') || '[]')
       localStorage.setItem('lexi_documents', JSON.stringify([newDoc, ...existingDocs].slice(0, 20)))
 
+      sessionStorage.setItem('lexi_upload_result', JSON.stringify({
+        fileName: file.name,
+        simplifiedText: result.simplifiedText,
+        summary: result.summary,
+        difficultWords: result.difficultWords,
+      }))
+
       setTimeout(() => setPhase('results'), 300)
 
     } catch (err) {
       setError(err.message || 'Gagal memproses file. Coba lagi.')
       setPhase('upload')
     }
-  }
+  }, [processFile])
+
+  // Wrapper untuk upload file biasa (membaca dari state)
+  const handleProcess = () => runProcess(selectedFile, previewUrl, fileType)
+
+  // Callback kamera — memanggil runProcess langsung dengan data eksplisit
+  const handleCameraCapture = useCallback((imageDataUrl) => {
+    const blob = dataURLtoBlob(imageDataUrl)
+    const file = new File([blob], 'camera_capture.jpg', { type: 'image/jpeg' })
+    setSelectedFile(file)
+    setFileType(SUPPORTED_TYPES.IMAGE)
+    setFileName('Foto Kamera')
+    setPreviewUrl(imageDataUrl)
+    setShowCamera(false)
+    // Langsung proses dengan parameter eksplisit — tidak bergantung state update
+    runProcess(file, imageDataUrl, SUPPORTED_TYPES.IMAGE)
+  }, [runProcess])
 
   const handleReset = () => {
+    // ── Hapus hasil tersimpan saat user memilih upload file baru ──
+    sessionStorage.removeItem('lexi_upload_result')
     setSelectedFile(null)
     setFileType(null)
     setPreviewUrl(null)
@@ -657,23 +903,10 @@ export default function UploadPage() {
 
   if (showCamera) {
     return (
-      <div className="fixed inset-0 bg-black z-50 flex flex-col">
-        <div className="flex justify-between items-center p-4 bg-black/80 text-white">
-          <h2 className="text-lg font-semibold">Ambil Foto</h2>
-          <button onClick={() => setShowCamera(false)} className="p-2">
-            <X className="w-6 h-6" />
-          </button>
-        </div>
-        <div className="flex-1 flex items-center justify-center p-4">
-          <div className="text-center">
-            <Camera className="w-16 h-16 text-white mx-auto mb-4" />
-            <p className="text-white">Fitur kamera sedang dalam pengembangan</p>
-            <button onClick={() => setShowCamera(false)} className="mt-4 px-6 py-2 bg-[var(--primary)] text-white rounded-xl">
-              Kembali
-            </button>
-          </div>
-        </div>
-      </div>
+      <CameraCapture
+        onCapture={handleCameraCapture}
+        onClose={() => setShowCamera(false)}
+      />
     )
   }
 

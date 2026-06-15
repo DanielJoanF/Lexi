@@ -7,7 +7,7 @@ import { useAccessibility } from '@/context/AccessibilityContext'
 
 function MessageBubble({ message }) {
   const isBot = message.role === 'assistant'
-  
+
   return (
     <div className={`flex gap-2 ${isBot ? 'justify-start' : 'justify-end'}`}>
       {isBot && (
@@ -16,9 +16,8 @@ function MessageBubble({ message }) {
         </div>
       )}
       <div
-        className={`max-w-[85%] px-4 py-3 rounded-2xl text-sm leading-relaxed ${
-          isBot ? 'chat-assistant-bubble rounded-tl-md' : 'chat-user-bubble rounded-tr-md'
-        }`}
+        className={`max-w-[85%] px-4 py-3 rounded-2xl text-sm leading-relaxed ${isBot ? 'chat-assistant-bubble rounded-tl-md' : 'chat-user-bubble rounded-tr-md'
+          }`}
         style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
       >
         {message.content}
@@ -82,14 +81,14 @@ export default function ChatWindow({ isOpen, onClose, contextText = null, fileNa
 
     try {
       await new Promise(r => setTimeout(r, 1000))
-      setMessages(prev => [...prev, { 
-        role: 'assistant', 
-        content: `Terima kasih atas pertanyaan Anda.\n\nIni adalah respons demo.` 
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: `Terima kasih atas pertanyaan Anda.\n\nIni adalah respons demo.`
       }])
     } catch (error) {
-      setMessages(prev => [...prev, { 
-        role: 'assistant', 
-        content: 'Maaf, terjadi kesalahan. Silakan coba lagi nanti.' 
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: 'Maaf, terjadi kesalahan. Silakan coba lagi nanti.'
       }])
     } finally {
       setIsLoading(false)
@@ -123,15 +122,15 @@ export default function ChatWindow({ isOpen, onClose, contextText = null, fileNa
   const headerStyle = isHighContrast
     ? { backgroundColor: '#000000', borderBottom: '2px solid #FFFF00' }
     : { background: 'var(--primary)' }
-  
+
   const headerTextStyle = isHighContrast
     ? { color: '#FFFF00' }
     : { color: 'white' }
-  
+
   const headerSubTextStyle = isHighContrast
     ? { color: '#FFFF00' }
     : { color: 'rgba(255,255,255,0.8)' }
-  
+
   const iconStyle = isHighContrast
     ? { color: '#FFFF00' }
     : { color: 'white' }
@@ -141,7 +140,7 @@ export default function ChatWindow({ isOpen, onClose, contextText = null, fileNa
       <div className="fixed inset-0 z-40 bg-black/30 md:hidden" onClick={onClose} aria-hidden="true" />
 
       <div className="fixed bottom-0 right-0 z-50 flex flex-col w-full md:w-[400px] md:bottom-4 md:right-4 h-[85vh] md:h-[560px] bg-[var(--bg-card)] md:rounded-2xl shadow-xl border border-[var(--border)] overflow-hidden transition-all duration-300">
-        
+
         {/* Header - Menggunakan inline style untuk High Contrast */}
         <div className="px-5 py-4" style={headerStyle}>
           <div className="flex justify-between items-center">
