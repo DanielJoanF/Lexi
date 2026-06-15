@@ -1,14 +1,16 @@
-// components/reader/SummaryCard.jsx - Perbaikan final
+// src/components/reader/SummaryCard.jsx - DENGAN TTS YANG BERFUNGSI
 'use client'
 
 import { useState } from 'react'
 import { Sparkles, BookOpen, Volume2, Square, Check, Copy } from 'lucide-react'
 import { useAccessibility } from '@/context/AccessibilityContext'
 
-function TTSButton({ text, sectionId, activeSectionId, onSpeak }) {
+/**
+ * TTS Button Component - Dengan fungsi suara yang benar
+ */
+function TTSButton({ text, sectionId, onSpeak, isActive }) {
   const { settings } = useAccessibility()
   const isHighContrast = settings.theme === 'high-contrast'
-  const isActive = activeSectionId === sectionId
   
   const buttonStyle = isActive
     ? { backgroundColor: '#F59E0B', color: 'white' }
@@ -21,6 +23,7 @@ function TTSButton({ text, sectionId, activeSectionId, onSpeak }) {
       onClick={() => onSpeak(text, sectionId)}
       className="flex items-center gap-2 px-3 py-1.5 rounded-lg transition-all duration-200 text-xs font-medium"
       style={buttonStyle}
+      aria-label={isActive ? 'Berhenti membaca' : 'Dengarkan'}
     >
       {isActive ? <Square className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
       <span>{isActive ? 'Berhenti' : 'Dengarkan'}</span>
@@ -28,13 +31,19 @@ function TTSButton({ text, sectionId, activeSectionId, onSpeak }) {
   )
 }
 
+/**
+ * Summary Card Component
+ * Menampilkan ringkasan poin-poin penting dan kosakata sulit dari dokumen
+ * Dilengkapi dengan fitur Text-to-Speech (TTS)
+ */
 export default function SummaryCard({ summary = [], difficultWords = [], onSpeak, activeSectionId }) {
   const { settings } = useAccessibility()
   const [copied, setCopied] = useState(false)
-  const [activeTab, setActiveTab] = useState('summary')
+  const [activeTab, setActiveTab] = useState('summary') // 'summary' atau 'words'
 
   const isHighContrast = settings.theme === 'high-contrast'
 
+  // Salin ringkasan ke clipboard
   const handleCopySummary = () => {
     const summaryText = summary.map((point, i) => `${i + 1}. ${point}`).join('\n')
     navigator.clipboard.writeText(summaryText)
@@ -42,21 +51,39 @@ export default function SummaryCard({ summary = [], difficultWords = [], onSpeak
     setTimeout(() => setCopied(false), 2000)
   }
 
-  // Tab styles dengan inline style
-  const getTabStyle = (isActive) => {
-    if (isActive) {
-      return isHighContrast
-        ? { backgroundColor: '#FFFF00', color: '#000000', borderBottom: '2px solid #FFFF00' }
-        : { backgroundColor: 'var(--primary-light)', color: 'var(--primary)', borderBottom: '2px solid var(--primary)' }
+  // Fungsi untuk memutar suara summary
+  const speakSummary = (text, sectionId) => {
+    if (onSpeak) {
+      onSpeak(text, sectionId)
+    } else {
+      // Fallback jika onSpeak tidak tersedia
+      if (window.speechSynthesis) {
+        if (activeSectionId === sectionId) {
+          window.speechSynthesis.cancel()
+        } else {
+          window.speechSynthesis.cancel()
+          const utterance = new SpeechSynthesisUtterance(text)
+          utterance.lang = 'id-ID'
+          utterance.rate = settings.ttsSpeed || 0.9
+          utterance.onend = () => {}
+          window.speechSynthesis.speak(utterance)
+        }
+      }
     }
-    return isHighContrast
-      ? { color: '#FFFFFF' }
-      : { color: 'var(--text-secondary)' }
   }
 
-  // Legend text style - PASTI TERLIHAT
+  // Warna tab berdasarkan mode
+  const tabActiveStyle = isHighContrast
+    ? { backgroundColor: '#FFFF00', color: '#000000', borderBottom: '2px solid #FFFF00' }
+    : { backgroundColor: 'var(--primary-light)', color: 'var(--primary)', borderBottom: '2px solid var(--primary)' }
+  
+  const tabInactiveStyle = isHighContrast
+    ? { color: '#FFFFFF' }
+    : { color: 'var(--text-secondary)' }
+
+  // Style untuk legend
   const legendTextStyle = isHighContrast
-    ? { color: '#FFFFFF', fontWeight: 'normal' }
+    ? { color: '#FFFFFF' }
     : { color: 'var(--text-secondary)' }
 
   return (
@@ -67,7 +94,7 @@ export default function SummaryCard({ summary = [], difficultWords = [], onSpeak
         <button
           onClick={() => setActiveTab('summary')}
           className="flex-1 py-3 px-4 text-sm font-medium transition-all flex items-center justify-center gap-2"
-          style={getTabStyle(activeTab === 'summary')}
+          style={activeTab === 'summary' ? tabActiveStyle : tabInactiveStyle}
         >
           <Sparkles className="w-4 h-4" />
           Poin Penting ({summary.length})
@@ -76,7 +103,7 @@ export default function SummaryCard({ summary = [], difficultWords = [], onSpeak
         <button
           onClick={() => setActiveTab('words')}
           className="flex-1 py-3 px-4 text-sm font-medium transition-all flex items-center justify-center gap-2"
-          style={getTabStyle(activeTab === 'words')}
+          style={activeTab === 'words' ? tabActiveStyle : tabInactiveStyle}
         >
           <BookOpen className="w-4 h-4" />
           Kosakata Sulit ({difficultWords.length})
@@ -86,12 +113,14 @@ export default function SummaryCard({ summary = [], difficultWords = [], onSpeak
       {/* Content Area */}
       <div className="p-5">
         
+        {/* Tab: Poin Penting */}
         {activeTab === 'summary' && (
           <>
             <div className="flex justify-end gap-2 mb-3">
               <button
                 onClick={handleCopySummary}
                 className="p-2 rounded-lg hover:bg-[var(--bg-tertiary)] transition"
+                aria-label="Salin ringkasan"
               >
                 {copied ? (
                   <Check className="w-4 h-4 text-green-500" />
@@ -99,11 +128,12 @@ export default function SummaryCard({ summary = [], difficultWords = [], onSpeak
                   <Copy className="w-4 h-4 text-[var(--text-muted)]" />
                 )}
               </button>
+              
               <TTSButton
                 text={summary.map((p, i) => `Poin ${i + 1}. ${p}`).join('. ')}
                 sectionId="summary"
-                activeSectionId={activeSectionId}
-                onSpeak={onSpeak}
+                onSpeak={speakSummary}
+                isActive={activeSectionId === 'summary'}
               />
             </div>
 
@@ -131,14 +161,15 @@ export default function SummaryCard({ summary = [], difficultWords = [], onSpeak
           </>
         )}
 
+        {/* Tab: Kosakata Sulit */}
         {activeTab === 'words' && (
           <>
             <div className="flex justify-end mb-3">
               <TTSButton
                 text={difficultWords.map(({ word, definition }) => `${word}: ${definition}`).join('. ')}
                 sectionId="words"
-                activeSectionId={activeSectionId}
-                onSpeak={onSpeak}
+                onSpeak={speakSummary}
+                isActive={activeSectionId === 'words'}
               />
             </div>
 
@@ -171,15 +202,15 @@ export default function SummaryCard({ summary = [], difficultWords = [], onSpeak
         )}
       </div>
 
-      {/* Legend / Keterangan - DENGAN INLINE STYLE UNTUK TEKS */}
-      <div className="px-5 py-3 border-t border-[var(--border)]" style={{ backgroundColor: 'var(--bg-tertiary)' }}>
+      {/* Legend / Keterangan */}
+      <div className="px-5 py-3 bg-[var(--bg-tertiary)] border-t border-[var(--border)]">
         <div className="flex flex-wrap gap-4 text-xs">
           <div className="flex items-center gap-2">
             <div className="w-4 h-4 rounded bg-yellow-300 border border-yellow-500" />
             <span style={legendTextStyle}>Kata yang sedang dibaca</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded" style={{ backgroundColor: 'var(--primary-light)', borderBottom: '2px solid var(--primary)' }} />
+            <div className="w-4 h-4 rounded bg-[var(--primary-light)] border-b-2 border-[var(--primary)]" />
             <span style={legendTextStyle}>Kata sulit (klik untuk arti)</span>
           </div>
           <div className="flex items-center gap-2">

@@ -1,4 +1,4 @@
-// src/components/reader/TTSControls.jsx
+// src/components/reader/TTSControls.jsx - VERSI DENGAN DEBUG
 'use client'
 
 import { useEffect, useCallback, useRef, useState } from 'react'
@@ -10,20 +10,29 @@ export default function TTSControls({ text, onWordBoundary }) {
   const [isPlaying, setIsPlaying] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
   const utteranceRef = useRef(null)
-  const charOffsetRef = useRef(0)   // posisi karakter absolut terakhir yang terbaca
-  const isPlayingRef = useRef(false) // ref untuk cek di useEffect tanpa stale closure
+  const charOffsetRef = useRef(0)
+  const isPlayingRef = useRef(false)
   const [isSpeechSupported, setIsSpeechSupported] = useState(true)
+  const [error, setError] = useState(null)
 
+  // Cek dukungan browser
   useEffect(() => {
     if (!window.speechSynthesis) {
       setIsSpeechSupported(false)
+      setError('Browser tidak mendukung Text-to-Speech')
+    } else {
+      // Coba load voices
+      const loadVoices = () => {
+        const voices = window.speechSynthesis.getVoices()
+        console.log('Voices available:', voices.length)
+      }
+      loadVoices()
+      window.speechSynthesis.onvoiceschanged = loadVoices
     }
   }, [])
 
-  // Sync ref dengan state (dipakai di useEffect ttsSpeed agar tidak stale)
   useEffect(() => { isPlayingRef.current = isPlaying }, [isPlaying])
 
-  // Batalkan utterance aktif TANPA memicu handler-nya
   const cancelSilently = useCallback(() => {
     if (utteranceRef.current) {
       utteranceRef.current.onboundary = null
@@ -34,24 +43,25 @@ export default function TTSControls({ text, onWordBoundary }) {
     window.speechSynthesis?.cancel()
   }, [])
 
-  /**
-   * playFrom — Mainkan teks mulai dari posisi karakter `offset`.
-   * Setiap onboundary meng-update charOffsetRef sehingga posisi selalu ter-track.
-   * Saat speed berubah, kita tinggal panggil playFrom(charOffsetRef.current).
-   */
   const playFrom = useCallback((offset) => {
-    if (!text || !window.speechSynthesis) return
+    if (!text || !window.speechSynthesis) {
+      console.error('No text or speech synthesis not available')
+      return
+    }
+    
     const slicedText = text.slice(offset)
     if (!slicedText.trim()) return
 
+    console.log('Playing from offset:', offset, 'Text length:', slicedText.length)
+
     const utterance = new SpeechSynthesisUtterance(slicedText)
     utterance.lang = 'id-ID'
-    utterance.rate = settings.ttsSpeed
+    utterance.rate = settings.ttsSpeed || 1.0
     utterance.pitch = 1.0
+    utterance.volume = 1.0
 
     utterance.onboundary = (event) => {
       if (event.name === 'word') {
-        // Update posisi absolut di teks asli
         charOffsetRef.current = offset + event.charIndex
         if (onWordBoundary) {
           const slice = text.slice(charOffsetRef.current)
@@ -61,7 +71,14 @@ export default function TTSControls({ text, onWordBoundary }) {
       }
     }
 
+    utterance.onstart = () => {
+      console.log('TTS started')
+      setIsPlaying(true)
+      setIsPaused(false)
+    }
+
     utterance.onend = () => {
+      console.log('TTS ended')
       setIsPlaying(false)
       setIsPaused(false)
       charOffsetRef.current = 0
@@ -69,8 +86,8 @@ export default function TTSControls({ text, onWordBoundary }) {
     }
 
     utterance.onerror = (e) => {
-      if (e.error === 'interrupted') return // diabaikan — cancel manual
-      console.error('TTS error:', e.error)
+      console.error('TTS error:', e)
+      setError(`Error: ${e.error || 'Unknown error'}`)
       setIsPlaying(false)
       setIsPaused(false)
       charOffsetRef.current = 0
@@ -86,6 +103,7 @@ export default function TTSControls({ text, onWordBoundary }) {
     setIsPaused(false)
     charOffsetRef.current = 0
     if (onWordBoundary) onWordBoundary(null)
+    setError(null)
   }, [cancelSilently, onWordBoundary])
 
   const pauseSpeech = useCallback(() => {
@@ -93,6 +111,7 @@ export default function TTSControls({ text, onWordBoundary }) {
       window.speechSynthesis.pause()
       setIsPaused(true)
       setIsPlaying(false)
+      console.log('TTS paused')
     }
   }, [isPlaying])
 
@@ -101,104 +120,122 @@ export default function TTSControls({ text, onWordBoundary }) {
       window.speechSynthesis.resume()
       setIsPaused(false)
       setIsPlaying(true)
+      console.log('TTS resumed')
     }
   }, [isPaused])
 
-  // Mulai dari awal (tombol Play)
   const startSpeech = useCallback(() => {
-    if (!text || !window.speechSynthesis) return
+    if (!text || !window.speechSynthesis) {
+      console.error('Cannot start: no text or speech synthesis')
+      setError('Teks kosong atau browser tidak mendukung')
+      return
+    }
+    
+    // Pastikan tidak ada suara yang sedang berjalan
     cancelSilently()
     charOffsetRef.current = 0
-    playFrom(0)
-    setIsPlaying(true)
-    setIsPaused(false)
+    
+    // Small delay to ensure cancel is processed
+    setTimeout(() => {
+      playFrom(0)
+    }, 50)
+    
+    setError(null)
   }, [text, cancelSilently, playFrom])
 
-  // Saat kecepatan berubah: lanjutkan dari posisi terakhir, bukan dari awal
+  // Handle kecepatan berubah
   useEffect(() => {
     if (isPlayingRef.current && text) {
       const offset = charOffsetRef.current
       cancelSilently()
-      playFrom(offset)
-      // isPlaying tetap true — tidak perlu mengubah state
+      setTimeout(() => {
+        playFrom(offset)
+      }, 50)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.ttsSpeed])
+  }, [settings.ttsSpeed, text, cancelSilently, playFrom])
 
+  // Bersihkan saat unmount
   useEffect(() => {
-    return () => { stopSpeech() }
-  }, [stopSpeech])
+    return () => { 
+      cancelSilently()
+    }
+  }, [cancelSilently])
+
+  // Debug: log when text changes
+  useEffect(() => {
+    if (text) {
+      console.log('Text loaded, length:', text.length)
+    }
+  }, [text])
 
   if (!isSpeechSupported) {
     return (
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 bg-[var(--color-bg)] rounded-lg shadow-lg border border-[var(--color-secondary)]/20 p-3">
-        <p className="text-sm text-[var(--color-text)]/70">Browser tidak mendukung text-to-speech</p>
+      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 bg-[var(--bg-card)] rounded-lg shadow-lg border border-[var(--border)] p-3">
+        <p className="text-sm text-[var(--text-secondary)]">Browser tidak mendukung text-to-speech</p>
       </div>
     )
   }
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 bg-[var(--color-bg)] rounded-xl shadow-lg border border-[var(--color-secondary)]/20 p-2 flex items-center gap-2">
-      {/* Play */}
+    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[var(--bg-card)] rounded-full shadow-lg border border-[var(--border)] p-1.5 flex items-center gap-1">
       {!isPaused ? (
         <button
           onClick={startSpeech}
           disabled={isPlaying}
-          className={`p-3 rounded-lg transition min-h-[44px] min-w-[44px] flex items-center justify-center ${
+          className={`w-11 h-11 rounded-full flex items-center justify-center transition ${
             isPlaying
-              ? 'bg-[var(--color-primary)]/20 text-[var(--color-primary)] cursor-default'
-              : 'bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90'
+              ? 'bg-gray-100 text-gray-400 cursor-default'
+              : 'bg-[var(--primary)] text-white hover:bg-[var(--primary-dark)]'
           }`}
-          aria-label="Mulai membacakan"
+          aria-label="Dengarkan teks"
         >
           <Play className="w-5 h-5" />
         </button>
       ) : (
-        /* Resume */
         <button
           onClick={resumeSpeech}
-          className="p-3 rounded-lg bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition min-h-[44px] min-w-[44px] flex items-center justify-center"
-          aria-label="Lanjutkan membacakan"
+          className="w-11 h-11 rounded-full bg-[var(--primary)] text-white flex items-center justify-center hover:bg-[var(--primary-dark)] transition"
         >
           <Play className="w-5 h-5" />
         </button>
       )}
 
-      {/* Pause */}
       <button
         onClick={pauseSpeech}
         disabled={!isPlaying}
-        className={`p-3 rounded-lg transition min-h-[44px] min-w-[44px] flex items-center justify-center ${
+        className={`w-11 h-11 rounded-full flex items-center justify-center transition ${
           !isPlaying
-            ? 'bg-[var(--color-secondary)]/10 text-[var(--color-secondary)] cursor-not-allowed opacity-50'
+            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
             : 'bg-amber-100 text-amber-700 hover:bg-amber-200'
         }`}
-        aria-label="Jeda membacakan"
       >
         <Pause className="w-5 h-5" />
       </button>
 
-      {/* Stop */}
       <button
         onClick={stopSpeech}
         disabled={!isPlaying && !isPaused}
-        className={`p-3 rounded-lg transition min-h-[44px] min-w-[44px] flex items-center justify-center ${
+        className={`w-11 h-11 rounded-full flex items-center justify-center transition ${
           !isPlaying && !isPaused
-            ? 'bg-[var(--color-secondary)]/10 text-[var(--color-secondary)] cursor-not-allowed opacity-50'
+            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
             : 'bg-red-100 text-red-600 hover:bg-red-200'
         }`}
-        aria-label="Berhenti membacakan"
       >
         <Square className="w-5 h-5" />
       </button>
 
-      {/* Status */}
       {(isPlaying || isPaused) && (
-        <div className="flex items-center gap-2 ml-1 pr-1">
-          <Volume2 className={`w-4 h-4 text-[var(--color-primary)] ${isPlaying ? 'animate-pulse' : 'opacity-40'}`} />
-          <span className="text-sm text-[var(--color-text)]/70">
+        <div className="ml-2 px-3 flex items-center gap-2">
+          <Volume2 className={`w-4 h-4 text-[var(--primary)] ${isPlaying ? 'animate-pulse' : ''}`} />
+          <span className="text-sm text-[var(--text-secondary)]">
             {isPaused ? 'Dijeda' : 'Membacakan...'}
           </span>
+        </div>
+      )}
+
+      {error && (
+        <div className="ml-2 px-3 text-xs text-red-500">
+          {error}
         </div>
       )}
     </div>

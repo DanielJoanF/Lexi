@@ -1,4 +1,4 @@
-// src/app/upload/page.jsx - VERSI FINAL DENGAN HIGH CONTRAST FIX
+// src/app/upload/page.jsx - VERSI DENGAN TTS
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
@@ -248,6 +248,9 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
   const { settings } = useAccessibility()
   const isHighContrast = settings.theme === 'high-contrast'
   
+  // State untuk TTS
+  const [activeSectionId, setActiveSectionId] = useState(null)
+  
   const [messages, setMessages] = useState([
     { role: 'assistant', content: `Dokumen "${fileName}" sudah berhasil diproses!\n\nAku sudah membaca dan meringkas isinya. Ada yang ingin kamu tanyakan?` }
   ])
@@ -255,6 +258,60 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
   const [isLoading, setIsLoading] = useState(false)
   const [showFullText, setShowFullText] = useState(false)
   const messagesEndRef = useRef(null)
+
+  // Fungsi TTS untuk membacakan teks
+  const speak = (text, sectionId) => {
+    if (!window.speechSynthesis) {
+      alert('Browser tidak mendukung text-to-speech')
+      return
+    }
+    
+    // Jika section yang sama diklik, hentikan suara
+    if (activeSectionId === sectionId) {
+      window.speechSynthesis.cancel()
+      setActiveSectionId(null)
+      return
+    }
+    
+    // Hentikan suara yang sedang berjalan
+    window.speechSynthesis.cancel()
+    
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = 'id-ID'
+    utterance.rate = settings.ttsSpeed || 0.9
+    utterance.pitch = 1.0
+    
+    utterance.onend = () => {
+      setActiveSectionId(null)
+    }
+    
+    utterance.onerror = (e) => {
+      console.error('TTS Error:', e)
+      setActiveSectionId(null)
+    }
+    
+    window.speechSynthesis.speak(utterance)
+    setActiveSectionId(sectionId)
+  }
+
+  // Komponen TTS Button
+  const TTSButton = ({ text, sectionId }) => {
+    const isActive = activeSectionId === sectionId
+    return (
+      <button
+        onClick={() => speak(text, sectionId)}
+        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg transition-all duration-200 text-xs font-medium ${
+          isActive
+            ? 'bg-amber-500 text-white'
+            : 'bg-[var(--primary-light)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white'
+        }`}
+        aria-label={isActive ? 'Berhenti membaca' : 'Dengarkan'}
+      >
+        {isActive ? <Square className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
+        <span>{isActive ? 'Berhenti' : 'Dengarkan'}</span>
+      </button>
+    )
+  }
 
   // High contrast inline styles
   const headerStyle = isHighContrast
@@ -292,7 +349,6 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
     setIsLoading(true)
 
     try {
-      // Kirim ke backend Gemini melalui /api/chat
       const history = updatedMessages.slice(0, -1).map(m => ({
         role: m.role,
         content: m.content,
@@ -335,6 +391,8 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
         <div className="flex flex-col lg:flex-row gap-6">
           {/* Left Panel */}
           <div className="lg:w-1/2 space-y-5">
+            
+            {/* Poin Penting dengan TTS */}
             {summary.length > 0 && (
               <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border)] p-5 shadow-sm">
                 <div className="flex items-center justify-between mb-4">
@@ -342,6 +400,10 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
                     <Lightbulb className="w-5 h-5 text-[var(--primary)]" />
                     <h2 className="font-semibold text-[var(--text-primary)]">Poin Penting</h2>
                   </div>
+                  <TTSButton 
+                    text={summary.map((p, i) => `Poin ${i + 1}. ${p}`).join('. ')} 
+                    sectionId="summary" 
+                  />
                 </div>
                 <ul className="space-y-3">
                   {summary.map((point, idx) => (
@@ -354,11 +416,18 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
               </div>
             )}
 
+            {/* Kosakata Sulit dengan TTS */}
             {difficultWords.length > 0 && (
               <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border)] p-5 shadow-sm">
-                <div className="flex items-center gap-2 mb-4">
-                  <BookOpen className="w-5 h-5 text-[var(--primary)]" />
-                  <h2 className="font-semibold text-[var(--text-primary)]">Kosakata Sulit</h2>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <BookOpen className="w-5 h-5 text-[var(--primary)]" />
+                    <h2 className="font-semibold text-[var(--text-primary)]">Kosakata Sulit</h2>
+                  </div>
+                  <TTSButton 
+                    text={difficultWords.map(({ word, definition }) => `${word}: ${definition}`).join('. ')} 
+                    sectionId="vocab" 
+                  />
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {difficultWords.map(({ word, definition }, idx) => (
@@ -371,14 +440,18 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
               </div>
             )}
 
+            {/* Teks yang Disederhanakan dengan TTS */}
             <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border)] p-5 shadow-sm">
-              <button onClick={() => setShowFullText(!showFullText)} className="flex items-center justify-between w-full mb-3">
-                <span className="font-semibold flex items-center gap-2 text-[var(--text-primary)]">
-                  <FileText className="w-4 h-4 text-[var(--primary)]" />
-                  Teks yang Disederhanakan
-                </span>
-                {showFullText ? <ChevronUp className="w-4 h-4 text-[var(--text-muted)]" /> : <ChevronDown className="w-4 h-4 text-[var(--text-muted)]" />}
-              </button>
+              <div className="flex items-center justify-between mb-3">
+                <button onClick={() => setShowFullText(!showFullText)} className="flex items-center gap-2">
+                  <span className="font-semibold flex items-center gap-2 text-[var(--text-primary)]">
+                    <FileText className="w-4 h-4 text-[var(--primary)]" />
+                    Teks yang Disederhanakan
+                  </span>
+                  {showFullText ? <ChevronUp className="w-4 h-4 text-[var(--text-muted)]" /> : <ChevronDown className="w-4 h-4 text-[var(--text-muted)]" />}
+                </button>
+                <TTSButton text={simplifiedText} sectionId="fulltext" />
+              </div>
               {showFullText && (
                 <div className="reader-content text-sm leading-relaxed space-y-3 max-h-96 overflow-y-auto text-[var(--text-primary)]">
                   {simplifiedText.split(/\n+/).map((para, idx) => para.trim() && <p key={idx}>{para.trim()}</p>)}
@@ -387,11 +460,11 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
             </div>
           </div>
 
-          {/* Right Panel - Chat dengan High Contrast fix */}
+          {/* Right Panel - Chat */}
           <div className="lg:w-1/2">
             <div className="sticky top-20 bg-[var(--bg-card)] rounded-xl border border-[var(--border)] shadow-sm flex flex-col overflow-hidden" style={{ height: 'calc(100vh - 120px)', minHeight: '500px' }}>
               
-              {/* CHAT HEADER - DENGAN INLINE STYLE UNTUK HIGH CONTRAST */}
+              {/* CHAT HEADER */}
               <div className="px-5 py-4" style={headerStyle}>
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full flex items-center justify-center" style={iconWrapperStyle}>
@@ -514,10 +587,9 @@ export default function UploadPage() {
     try {
       setStatusText(getProgressStatus(fileType, 0))
 
-      // Panggil useFileProcessor: ekstrak teks (OCR/PDF/DOCX) + kirim ke AI
       const result = await processFile(
         selectedFile,
-        previewUrl,   // Data URL untuk OCR gambar
+        previewUrl,
         fileType,
         (p) => {
           setProgress(p)
@@ -525,12 +597,10 @@ export default function UploadPage() {
         }
       )
 
-      // result berisi: { simplifiedText, summary, difficultWords, documentId }
       setSimplifiedText(result.simplifiedText || '')
       setSummary(Array.isArray(result.summary) ? result.summary : [])
       setDifficultWords(Array.isArray(result.difficultWords) ? result.difficultWords : [])
 
-      // Simpan ke localStorage untuk halaman history
       const newDoc = {
         id: result.documentId || Date.now(),
         fileName: selectedFile.name,
