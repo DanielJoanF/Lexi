@@ -18,7 +18,7 @@ const OUTPUT_FORMAT = `Kamu WAJIB memberikan respons HANYA dalam format JSON den
 {
   "simplifiedText": "[Mulai dengan 'Intinya:'. Berisi teks sederhana dan sertakan bagian 'Bayangkan seperti ini:' berisi analogi.]",
   "summary": [
-    "[Gunakan emoji relevan di awal setiap poin, contoh: 'Tumbuhan...']",
+    "[poin 1]",
     "[poin 2]",
     "[poin 3]"
   ],

@@ -17,7 +17,7 @@ const corsMiddleware = cors({
       callback(new Error('Origin tidak diizinkan oleh CORS'));
     }
   },
-  methods: ['GET', 'POST', 'DELETE'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   credentials: true,
 });
 

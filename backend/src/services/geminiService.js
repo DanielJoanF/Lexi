@@ -7,6 +7,7 @@
 
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import { createHash } from 'crypto';
+import SystemConfig from '../models/SystemConfig.js';
 
 // ===========================
 // Konfigurasi Model Gemini
@@ -392,14 +393,38 @@ async function callGemini(prompt, opts = {}) {
     useCache = true,
   } = opts;
 
+  // --- Load dynamic settings from Database ---
+  let dbConfig = null;
+  try {
+    dbConfig = await SystemConfig.getOrCreate();
+  } catch (err) {
+    console.error('[SETTINGS LOAD ERROR] Gagal memuat SystemConfig, menggunakan default:', err.message);
+  }
+
+  const activeUseCache = dbConfig ? dbConfig.enableCaching : useCache;
+  const primaryProvider = dbConfig ? dbConfig.primaryProvider : 'Gemini';
+  const fallbackProvider = dbConfig ? dbConfig.fallbackProvider : 'Groq';
+  const maxOutputLength = dbConfig ? dbConfig.maxOutputLength : 2000;
+
+  // Append length constraint to prompt if config is loaded
+  let finalPrompt = prompt;
+  if (dbConfig && maxOutputLength) {
+    finalPrompt = `${prompt}\n\nCatatan tambahan: Kalimat penyederhanaan harus padat, jelas, dan total output tidak boleh melebihi ${maxOutputLength} kata.`;
+  }
+
   // --- Cek cache ---
-  if (useCache) {
-    const cacheKey = makeCacheKey(prompt);
+  if (activeUseCache) {
+    const cacheKey = makeCacheKey(finalPrompt);
     const cached = cacheGet(cacheKey);
     if (cached) {
       console.log('[CACHE HIT] Menggunakan hasil dari cache');
-      return { result: cached, fromCache: true, provider: 'gemini', keyIndex: -1 };
+      return { result: cached, fromCache: true, provider: primaryProvider.toLowerCase(), keyIndex: -1 };
     }
+  }
+
+  // --- Jika Primary Provider adalah Groq, panggil Groq secara langsung ---
+  if (primaryProvider === 'Groq') {
+    return await callGroqFallback(finalPrompt, activeUseCache);
   }
 
   // --- Kirim request ke Gemini ---
@@ -411,23 +436,30 @@ async function callGemini(prompt, opts = {}) {
 
     try {
       rotationResult = await generateContentWithRotation(
-        model, prompt, schema,
+        model, finalPrompt, schema,
         { signal: controller.signal },
         3
       );
     } catch (error) {
-      // Jika semua key 429, fallback ke Groq
+      // Jika semua key 429, fallback ke provider cadangan (Groq atau model lite)
       if (error.code === 'GEMINI_ALL_KEYS_EXHAUSTED') {
         clearTimeout(timeoutId);
-        try {
-          return await callGroqFallback(prompt, useCache);
-        } catch (groqError) {
-          console.log('[ALL FAILED] semua provider gagal');
-          const err = new Error(
-            'Layanan AI sedang sibuk. Silakan coba lagi dalam beberapa menit.'
-          );
-          err.code = 'ALL_PROVIDERS_FAILED';
-          throw err;
+        
+        // Cek apakah fallback provider adalah Groq
+        if (fallbackProvider === 'Groq') {
+          try {
+            return await callGroqFallback(finalPrompt, activeUseCache);
+          } catch (groqError) {
+            console.log('[ALL FAILED] semua provider gagal');
+            const err = new Error(
+              'Layanan AI sedang sibuk. Silakan coba lagi dalam beberapa menit.'
+            );
+            err.code = 'ALL_PROVIDERS_FAILED';
+            throw err;
+          }
+        } else {
+          console.log('[ALL FAILED] Gemini exhausted dan fallback dinonaktifkan/tidak tersedia');
+          throw error;
         }
       }
 
@@ -436,7 +468,7 @@ async function callGemini(prompt, opts = {}) {
         console.warn(`[Gemini] Primary model ${model} failed. Falling back to gemini-2.5-flash-lite...`);
         try {
           rotationResult = await generateContentWithRotation(
-            'gemini-2.5-flash-lite', prompt, schema,
+            'gemini-2.5-flash-lite', finalPrompt, schema,
             { signal: controller.signal },
             2
           );
@@ -444,7 +476,10 @@ async function callGemini(prompt, opts = {}) {
           // Jika model lite juga kehabisan key, fallback ke Groq
           if (liteError.code === 'GEMINI_ALL_KEYS_EXHAUSTED') {
             clearTimeout(timeoutId);
-            return await callGroqFallback(prompt, useCache);
+            if (fallbackProvider === 'Groq') {
+              return await callGroqFallback(finalPrompt, activeUseCache);
+            }
+            throw liteError;
           }
           throw liteError;
         }
@@ -505,8 +540,8 @@ async function callGemini(prompt, opts = {}) {
     }
 
     // --- Simpan ke cache ---
-    if (useCache) {
-      const cacheKey = makeCacheKey(prompt);
+    if (activeUseCache) {
+      const cacheKey = makeCacheKey(finalPrompt);
       cacheSet(cacheKey, parsed);
     }
 
@@ -536,15 +571,17 @@ async function callGemini(prompt, opts = {}) {
 
     // Tangani error rate limit dari Gemini (HTTP 429) — coba Groq
     if (isRateLimitError(error)) {
-      try {
-        return await callGroqFallback(prompt, useCache);
-      } catch {
-        console.log('[ALL FAILED] semua provider gagal');
-        const err = new Error(
-          'Layanan AI sedang sibuk. Silakan coba lagi dalam beberapa menit.'
-        );
-        err.code = 'ALL_PROVIDERS_FAILED';
-        throw err;
+      if (fallbackProvider === 'Groq') {
+        try {
+          return await callGroqFallback(finalPrompt, activeUseCache);
+        } catch {
+          console.log('[ALL FAILED] semua provider gagal');
+          const err = new Error(
+            'Layanan AI sedang sibuk. Silakan coba lagi dalam beberapa menit.'
+          );
+          err.code = 'ALL_PROVIDERS_FAILED';
+          throw err;
+        }
       }
     }
 

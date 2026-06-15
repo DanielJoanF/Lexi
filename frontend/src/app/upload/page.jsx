@@ -46,25 +46,48 @@ function dataURLtoBlob(dataURL) {
   return new Blob([array], { type: mime })
 }
 
-function UploadZone({ onFileSelect, onCameraClick }) {
+function UploadZone({ onFileSelect, onCameraClick, config }) {
   const [isDragging, setIsDragging] = useState(false)
   const fileInputRef = useRef(null)
 
   const detectFileType = (file) => {
-    if (file.type.startsWith('image/')) return SUPPORTED_TYPES.IMAGE
-    if (file.type === 'application/pdf') return SUPPORTED_TYPES.PDF
-    if (file.type.includes('word') || file.name.endsWith('.docx')) return SUPPORTED_TYPES.DOCX
+    const nameLower = file.name.toLowerCase()
+    const allowed = (config?.allowedFormats || ['PDF', 'PNG', 'JPG', 'DOCX', 'TXT']).map(f => f.toLowerCase())
+
+    const isPdfAllowed = allowed.includes('pdf')
+    const isImageAllowed = allowed.includes('png') || allowed.includes('jpg') || allowed.includes('jpeg')
+    const isDocxAllowed = allowed.includes('docx')
+    const isTxtAllowed = allowed.includes('txt')
+
+    if (file.type === 'application/pdf' && isPdfAllowed) return SUPPORTED_TYPES.PDF
+    if (file.type.startsWith('image/')) {
+      const ext = nameLower.split('.').pop()
+      if (allowed.includes(ext) || isImageAllowed) return SUPPORTED_TYPES.IMAGE
+    }
+    if ((file.type.includes('word') || nameLower.endsWith('.docx')) && isDocxAllowed) return SUPPORTED_TYPES.DOCX
+    if ((file.type.startsWith('text/') || nameLower.endsWith('.txt')) && isTxtAllowed) return SUPPORTED_TYPES.TEXT
+    
+    const fileExt = nameLower.split('.').pop()
+    if (allowed.includes(fileExt)) {
+      if (fileExt === 'pdf') return SUPPORTED_TYPES.PDF
+      if (['png', 'jpg', 'jpeg'].includes(fileExt)) return SUPPORTED_TYPES.IMAGE
+      if (fileExt === 'docx') return SUPPORTED_TYPES.DOCX
+      if (fileExt === 'txt') return SUPPORTED_TYPES.TEXT
+    }
     return null
   }
 
   const processFile = (file) => {
     const fileType = detectFileType(file)
+    const allowedFmts = config?.allowedFormats || ['PDF', 'PNG', 'JPG', 'DOCX', 'TXT']
+    const maxMb = config?.maxUploadSize || 10
+
     if (!fileType) {
-      alert('Format tidak didukung. Gunakan JPG, PNG, PDF, atau DOCX.')
+      alert(`Format tidak didukung atau dinonaktifkan oleh Admin. Format yang diizinkan: ${allowedFmts.join(', ')}`)
       return
     }
-    if (file.size > 10 * 1024 * 1024) {
-      alert('Ukuran file maksimal 10MB.')
+    if (file.size > maxMb * 1024 * 1024) {
+      alert(`Ukuran file maksimal ${maxMb}MB.`)
       return
     }
     onFileSelect(file, fileType)
@@ -121,13 +144,23 @@ function UploadZone({ onFileSelect, onCameraClick }) {
         </button>
         
         <p className="text-xs text-[var(--text-muted)] mt-5">
-          Mendukung: JPG, PNG, PDF, DOCX (Maks. 10MB)
+          Mendukung: {(config?.allowedFormats || ['PDF', 'PNG', 'JPG', 'DOCX', 'TXT']).join(', ')} (Maks. {config?.maxUploadSize || 10}MB)
         </p>
         
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*,.pdf,.docx"
+          accept={(config?.allowedFormats || ['PDF', 'PNG', 'JPG', 'DOCX', 'TXT'])
+            .map(fmt => {
+              const f = fmt.toLowerCase()
+              if (f === 'pdf') return '.pdf'
+              if (f === 'docx') return '.docx'
+              if (f === 'txt') return '.txt'
+              if (f === 'png') return '.png'
+              if (f === 'jpg' || f === 'jpeg') return '.jpg,.jpeg'
+              return `.${f}`
+            })
+            .join(',')}
           onChange={handleFileInput}
           className="hidden"
         />
@@ -479,6 +512,29 @@ export default function UploadPage() {
   const [simplifiedText, setSimplifiedText] = useState('')
   const [summary, setSummary] = useState([])
   const [difficultWords, setDifficultWords] = useState([])
+  
+  const [config, setConfig] = useState({
+    maxUploadSize: 10,
+    allowedFormats: ['PDF', 'PNG', 'JPG', 'DOCX', 'TXT']
+  })
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const res = await fetch(`${API_URL}/api/admin/settings`)
+        const data = await res.json()
+        if (data && data.success && data.data) {
+          setConfig({
+            maxUploadSize: data.data.maxUploadSize || 10,
+            allowedFormats: data.data.allowedFormats || ['PDF', 'PNG', 'JPG', 'DOCX', 'TXT']
+          })
+        }
+      } catch (err) {
+        console.warn('Gagal memuat konfigurasi upload, menggunakan default.', err.message)
+      }
+    }
+    loadSettings()
+  }, [])
 
   const handleFileSelect = useCallback((file, type) => {
     setError(null)
@@ -615,7 +671,7 @@ export default function UploadPage() {
       )}
 
       {phase === 'upload' && !selectedFile && (
-        <UploadZone onFileSelect={handleFileSelect} onCameraClick={() => setShowCamera(true)} />
+        <UploadZone onFileSelect={handleFileSelect} onCameraClick={() => setShowCamera(true)} config={config} />
       )}
 
       {phase === 'upload' && selectedFile && (

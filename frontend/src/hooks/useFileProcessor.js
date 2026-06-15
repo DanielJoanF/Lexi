@@ -8,12 +8,14 @@ export const SUPPORTED_TYPES = {
   IMAGE: 'image',
   PDF: 'pdf',
   DOCX: 'docx',
+  TEXT: 'text',
 }
 
 export function detectFileType(file) {
   if (file.type.startsWith('image/')) return SUPPORTED_TYPES.IMAGE
   if (file.type === 'application/pdf') return SUPPORTED_TYPES.PDF
   if (file.type.includes('word') || file.name.endsWith('.docx')) return SUPPORTED_TYPES.DOCX
+  if (file.type.startsWith('text/') || file.name.endsWith('.txt')) return SUPPORTED_TYPES.TEXT
   return null
 }
 
@@ -178,6 +180,10 @@ export function useFileProcessor() {
       } else if (fileType === SUPPORTED_TYPES.DOCX) {
         if (onProgress) onProgress(10)
         rawText = await extractDocxText(file, onProgress)
+
+      } else if (fileType === SUPPORTED_TYPES.TEXT) {
+        if (onProgress) onProgress(10)
+        rawText = await file.text()
 
       } else {
         throw new Error('Tipe file tidak didukung.')

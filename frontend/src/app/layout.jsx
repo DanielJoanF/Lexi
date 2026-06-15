@@ -1,9 +1,6 @@
 import { AccessibilityProvider } from '@/context/AccessibilityContext'
 import { ChatProvider } from '@/context/ChatContext'
-import Navbar from '@/components/layout/navbar'
-import Footer from '@/components/layout/footer'
-import SkipToContent from '@/components/common/SkipToContent'
-import ChatWindowPortal from '@/components/chat/ChatWindowPortal'
+import LayoutShell from '@/components/layout/LayoutShell'
 import './globals.css'
 
 export const metadata = {
@@ -43,13 +40,9 @@ export default function RootLayout({ children }) {
       <body className="min-h-screen flex flex-col">
         <AccessibilityProvider>
           <ChatProvider>
-            <SkipToContent />
-            <Navbar />
-            <main id="main-content" className="flex-grow" tabIndex={-1}>
+            <LayoutShell>
               {children}
-            </main>
-            <Footer />
-            <ChatWindowPortal />
+            </LayoutShell>
           </ChatProvider>
         </AccessibilityProvider>
       </body>
