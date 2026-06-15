@@ -2,13 +2,12 @@
 'use client'
 
 import { useAccessibility } from '@/context/AccessibilityContext'
-import { X, Type, Volume2, Contrast, Eye, Minus, Plus, Activity } from 'lucide-react'
+import { X, Type, Volume2, Contrast, Eye, Minus, Plus, Activity, Sun, Moon } from 'lucide-react'
 import { useEffect } from 'react'
 
 export default function AccessibilityPanel({ onClose }) {
   const { settings, updateSettings, availableThemes } = useAccessibility()
 
-  // Handle escape key
   useEffect(() => {
     const handleEscape = (e) => {
       if (e.key === 'Escape') onClose()
@@ -17,39 +16,73 @@ export default function AccessibilityPanel({ onClose }) {
     return () => document.removeEventListener('keydown', handleEscape)
   }, [onClose])
 
-  // Handle HTML root theme sync
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const root = window.document.documentElement // Mengarah ke tag <html>
-      
-      // Bersihkan class tema lama
-      root.classList.remove('dark', 'high-contrast')
-      
-      // Tambahkan class tema baru berdasarkan state aktif
+      const root = window.document.documentElement
+      root.classList.remove('dark')
       if (settings.theme === 'dark') {
         root.classList.add('dark')
-      } else if (settings.theme === 'high-contrast') {
-        root.classList.add('high-contrast')
       }
     }
   }, [settings.theme])
 
   const handleFontSizeChange = (delta) => {
     const currentPercent = settings.fontSizePercent
-    const newPercent = Math.min(200, Math.max(100, currentPercent + delta))
+    const newPercent = Math.min(200, Math.max(80, currentPercent + delta))
     updateSettings({ fontSizePercent: newPercent })
   }
 
   const handleLineHeightChange = (delta) => {
     const current = settings.lineHeight
-    const newValue = Math.min(2.0, Math.max(1.3, current + delta))
-    updateSettings({ lineHeight: newValue })
+    const newValue = Math.min(2.2, Math.max(1.2, current + delta))
+    updateSettings({ lineHeight: parseFloat(newValue.toFixed(1)) })
   }
 
   const handleLetterSpacingChange = (delta) => {
     const current = settings.letterSpacing
-    const newValue = Math.min(0.2, Math.max(0.05, current + delta))
+    const newValue = Math.min(20, Math.max(0, current + delta))
     updateSettings({ letterSpacing: newValue })
+  }
+
+  // Style FIXED untuk panel - TIDAK AKAN BERUBAH
+  const panelStyle = {
+    fontSize: '16px',
+    lineHeight: '1.5',
+    letterSpacing: 'normal',
+    fontFamily: 'system-ui, -apple-system, sans-serif'
+  }
+
+  const labelStyle = {
+    fontSize: '14px',
+    fontWeight: '500',
+    lineHeight: '1.4'
+  }
+
+  const valueStyle = {
+    fontSize: '14px',
+    fontWeight: '600'
+  }
+
+  const buttonStyle = {
+    fontSize: '14px',
+    fontWeight: '500',
+    padding: '10px 16px'
+  }
+
+  const smallTextStyle = {
+    fontSize: '12px',
+    lineHeight: '1.4'
+  }
+
+  const titleStyle = {
+    fontSize: '20px',
+    fontWeight: '600',
+    lineHeight: '1.3'
+  }
+
+  const subtitleStyle = {
+    fontSize: '14px',
+    lineHeight: '1.4'
   }
 
   return (
@@ -58,136 +91,156 @@ export default function AccessibilityPanel({ onClose }) {
       onClick={onClose}
     >
       <div 
-        className="bg-bg rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto"
+        className="bg-[var(--bg-card)] rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto border border-[var(--border)]"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-label="Pengaturan Aksesibilitas"
+        style={panelStyle}
       >
-        <div className="sticky top-0 bg-bg border-b border-secondary/20 p-4 flex justify-between items-center z-10">
-          <h2 className="text-xl font-semibold text-text">Pengaturan Aksesibilitas</h2>
+        {/* Header */}
+        <div className="sticky top-0 bg-[var(--bg-card)] border-b border-[var(--border)] p-5 flex justify-between items-center">
+          <div>
+            <h2 className="font-semibold text-[var(--text-primary)]" style={titleStyle}>Pengaturan</h2>
+            <p className="text-[var(--text-muted)] mt-1" style={subtitleStyle}>Sesuaikan pengalaman membaca Anda</p>
+          </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-md hover:bg-primary/10 transition min-h-touch min-w-touch flex items-center justify-center"
+            className="p-2 rounded-lg hover:bg-[var(--bg-tertiary)] transition"
             aria-label="Tutup"
           >
-            <X className="w-5 h-5 text-text" />
+            <X className="w-5 h-5 text-[var(--text-secondary)]" />
           </button>
         </div>
 
-        <div className="p-4 space-y-6">
+        <div className="p-5 space-y-6">
           {/* Theme Toggle */}
           <div className="space-y-3">
-            <label className="font-medium flex items-center gap-2 text-text">
+            <div className="flex items-center gap-2 text-[var(--text-primary)]" style={labelStyle}>
               <Contrast className="w-4 h-4" />
-              Mode Tampilan
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {availableThemes.map((theme) => (
-                <button
-                  key={theme.id}
-                  onClick={() => updateSettings({ theme: theme.id })}
-                  className={`p-3 rounded-md text-center transition min-h-touch ${
-                    settings.theme === theme.id
-                      ? 'bg-primary text-white'
-                      : 'bg-primary/10 text-primary hover:bg-primary/20'
-                  }`}
-                  aria-pressed={settings.theme === theme.id}
-                >
-                  {theme.name}
-                </button>
-              ))}
+              <span>Mode Tampilan</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                onClick={() => updateSettings({ theme: 'light' })}
+                className={`py-3 rounded-xl text-center font-medium transition-all flex items-center justify-center gap-2 ${
+                  settings.theme === 'light'
+                    ? 'bg-[var(--primary)] text-white'
+                    : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)]'
+                }`}
+                style={buttonStyle}
+              >
+                <Sun className="w-4 h-4" />
+                Terang
+              </button>
+              <button
+                onClick={() => updateSettings({ theme: 'dark' })}
+                className={`py-3 rounded-xl text-center font-medium transition-all flex items-center justify-center gap-2 ${
+                  settings.theme === 'dark'
+                    ? 'bg-[var(--primary)] text-white'
+                    : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)]'
+                }`}
+                style={buttonStyle}
+              >
+                <Moon className="w-4 h-4" />
+                Gelap
+              </button>
             </div>
           </div>
 
           {/* Font Type Toggle */}
           <div className="space-y-3">
-            <label className="font-medium flex items-center gap-2 text-text">
+            <div className="flex items-center gap-2 text-[var(--text-primary)]" style={labelStyle}>
               <Type className="w-4 h-4" />
-              Jenis Huruf
-            </label>
-            <div className="grid grid-cols-2 gap-2">
+              <span>Jenis Huruf</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={() => updateSettings({ fontType: 'standard' })}
-                className={`p-3 rounded-md text-center transition min-h-touch ${
+                className={`py-3 rounded-xl text-center font-medium transition-all ${
                   settings.fontType === 'standard'
-                    ? 'bg-primary text-white'
-                    : 'bg-primary/10 text-primary hover:bg-primary/20'
+                    ? 'bg-[var(--primary)] text-white'
+                    : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)]'
                 }`}
-                aria-pressed={settings.fontType === 'standard'}
+                style={buttonStyle}
               >
                 Standard
               </button>
               <button
                 onClick={() => updateSettings({ fontType: 'dyslexic' })}
-                className={`p-3 rounded-md text-center transition min-h-touch flex items-center justify-center gap-2 ${
+                className={`py-3 rounded-xl text-center font-medium transition-all flex items-center justify-center gap-2 ${
                   settings.fontType === 'dyslexic'
-                    ? 'bg-primary text-white'
-                    : 'bg-primary/10 text-primary hover:bg-primary/20'
+                    ? 'bg-[var(--primary)] text-white'
+                    : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)]'
                 }`}
-                aria-pressed={settings.fontType === 'dyslexic'}
+                style={buttonStyle}
               >
                 <Eye className="w-4 h-4" />
-                Dyslexic
+                Disleksia
               </button>
             </div>
           </div>
 
           {/* Font Size */}
           <div className="space-y-3">
-            <label className="font-medium text-text">Ukuran Teks: {settings.fontSizePercent}%</label>
+            <div className="flex justify-between items-center">
+              <span className="text-[var(--text-primary)]" style={labelStyle}>Ukuran Teks</span>
+              <span className="text-[var(--primary)]" style={valueStyle}>{settings.fontSizePercent}%</span>
+            </div>
             <div className="flex items-center gap-3">
               <button
                 onClick={() => handleFontSizeChange(-10)}
-                className="p-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition min-w-touch min-h-touch flex items-center justify-center"
-                aria-label="Perkecil teks"
+                className="w-10 h-10 rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)] transition flex items-center justify-center"
               >
                 <Minus className="w-4 h-4" />
               </button>
               <input
                 type="range"
-                min="100"
+                min="80"
                 max="200"
-                step="10"
+                step="5"
                 value={settings.fontSizePercent}
                 onChange={(e) => updateSettings({ fontSizePercent: parseInt(e.target.value) })}
-                className="flex-1"
-                aria-label="Slider ukuran teks"
+                className="flex-1 h-2 rounded-full bg-[var(--border)] accent-[var(--primary)]"
               />
               <button
                 onClick={() => handleFontSizeChange(10)}
-                className="p-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition min-w-touch min-h-touch flex items-center justify-center"
-                aria-label="Perbesar teks"
+                className="w-10 h-10 rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)] transition flex items-center justify-center"
               >
                 <Plus className="w-4 h-4" />
               </button>
+            </div>
+            <div className="flex justify-between text-[var(--text-muted)] px-1" style={smallTextStyle}>
+              <span>Kecil</span>
+              <span>Normal</span>
+              <span>Besar</span>
             </div>
           </div>
 
           {/* Line Height */}
           <div className="space-y-3">
-            <label className="font-medium text-text">Jarak Baris: {settings.lineHeight.toFixed(1)}</label>
+            <div className="flex justify-between items-center">
+              <span className="text-[var(--text-primary)]" style={labelStyle}>Jarak Baris</span>
+              <span className="text-[var(--primary)]" style={valueStyle}>{settings.lineHeight}</span>
+            </div>
             <div className="flex items-center gap-3">
               <button
                 onClick={() => handleLineHeightChange(-0.1)}
-                className="p-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition min-w-touch min-h-touch flex items-center justify-center"
-                aria-label="Perkecil jarak baris"
+                className="w-10 h-10 rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)] transition flex items-center justify-center"
               >
                 <Minus className="w-4 h-4" />
               </button>
               <input
                 type="range"
-                min="1.3"
-                max="2.0"
+                min="1.2"
+                max="2.2"
                 step="0.1"
                 value={settings.lineHeight}
                 onChange={(e) => updateSettings({ lineHeight: parseFloat(e.target.value) })}
-                className="flex-1"
-                aria-label="Slider jarak baris"
+                className="flex-1 h-2 rounded-full bg-[var(--border)] accent-[var(--primary)]"
               />
               <button
                 onClick={() => handleLineHeightChange(0.1)}
-                className="p-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition min-w-touch min-h-touch flex items-center justify-center"
-                aria-label="Perbesar jarak baris"
+                className="w-10 h-10 rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)] transition flex items-center justify-center"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -196,29 +249,29 @@ export default function AccessibilityPanel({ onClose }) {
 
           {/* Letter Spacing */}
           <div className="space-y-3">
-            <label className="font-medium text-text">Jarak Huruf: {(settings.letterSpacing * 100).toFixed(0)}%</label>
+            <div className="flex justify-between items-center">
+              <span className="text-[var(--text-primary)]" style={labelStyle}>Jarak Huruf</span>
+              <span className="text-[var(--primary)]" style={valueStyle}>{settings.letterSpacing}%</span>
+            </div>
             <div className="flex items-center gap-3">
               <button
-                onClick={() => handleLetterSpacingChange(-0.01)}
-                className="p-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition min-w-touch min-h-touch flex items-center justify-center"
-                aria-label="Perkecil jarak huruf"
+                onClick={() => handleLetterSpacingChange(-5)}
+                className="w-10 h-10 rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)] transition flex items-center justify-center"
               >
                 <Minus className="w-4 h-4" />
               </button>
               <input
                 type="range"
-                min="0.05"
-                max="0.2"
-                step="0.01"
+                min="0"
+                max="20"
+                step="5"
                 value={settings.letterSpacing}
-                onChange={(e) => updateSettings({ letterSpacing: parseFloat(e.target.value) })}
-                className="flex-1"
-                aria-label="Slider jarak huruf"
+                onChange={(e) => updateSettings({ letterSpacing: parseInt(e.target.value) })}
+                className="flex-1 h-2 rounded-full bg-[var(--border)] accent-[var(--primary)]"
               />
               <button
-                onClick={() => handleLetterSpacingChange(0.01)}
-                className="p-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition min-w-touch min-h-touch flex items-center justify-center"
-                aria-label="Perbesar jarak huruf"
+                onClick={() => handleLetterSpacingChange(5)}
+                className="w-10 h-10 rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)] transition flex items-center justify-center"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -227,21 +280,21 @@ export default function AccessibilityPanel({ onClose }) {
 
           {/* TTS Speed */}
           <div className="space-y-3">
-            <label className="font-medium flex items-center gap-2 text-text">
+            <div className="flex items-center gap-2 text-[var(--text-primary)]" style={labelStyle}>
               <Volume2 className="w-4 h-4" />
-              Kecepatan Suara: {settings.ttsSpeed}x
-            </label>
-            <div className="flex gap-2">
-              {[0.8, 1.0, 1.2, 1.5].map(speed => (
+              <span>Kecepatan Suara</span>
+            </div>
+            <div className="grid grid-cols-5 gap-2">
+              {[0.6, 0.8, 1.0, 1.2, 1.5].map(speed => (
                 <button
                   key={speed}
                   onClick={() => updateSettings({ ttsSpeed: speed })}
-                  className={`flex-1 p-2 rounded-md transition min-h-touch ${
+                  className={`py-2 rounded-xl font-medium transition-all ${
                     settings.ttsSpeed === speed
-                      ? 'bg-primary text-white'
-                      : 'bg-primary/10 text-primary hover:bg-primary/20'
+                      ? 'bg-[var(--primary)] text-white'
+                      : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)]'
                   }`}
-                  aria-pressed={settings.ttsSpeed === speed}
+                  style={buttonStyle}
                 >
                   {speed}x
                 </button>
@@ -251,41 +304,54 @@ export default function AccessibilityPanel({ onClose }) {
 
           {/* Reduce Motion */}
           <div className="space-y-3">
-            <label className="font-medium flex items-center gap-2 text-text">
+            <div className="flex items-center gap-2 text-[var(--text-primary)]" style={labelStyle}>
               <Activity className="w-4 h-4" />
-              Efek Visual
-            </label>
+              <span>Efek Visual</span>
+            </div>
             <button
               onClick={() => updateSettings({ reduceMotion: !settings.reduceMotion })}
-              className={`w-full p-3 rounded-md transition min-h-touch ${
+              className={`w-full py-3 rounded-xl font-medium transition-all ${
                 settings.reduceMotion
-                  ? 'bg-primary text-white'
-                  : 'bg-primary/10 text-primary hover:bg-primary/20'
+                  ? 'bg-[var(--primary)] text-white'
+                  : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)]'
               }`}
-              aria-pressed={settings.reduceMotion}
+              style={buttonStyle}
             >
-              {settings.reduceMotion ? 'Animasi Dinonaktifkan' : 'Animasi Aktif'}
+              {settings.reduceMotion ? 'Animasi Dimatikan' : 'Animasi Aktif'}
             </button>
           </div>
 
-          <div className="pt-4 border-t border-secondary/20">
+          {/* Buttons */}
+          <div className="flex gap-3 pt-2">
             <button
               onClick={() => {
                 updateSettings({
                   theme: 'light',
                   fontType: 'standard',
                   fontSizePercent: 100,
-                  lineHeight: 1.6,
-                  letterSpacing: 0.08,
+                  lineHeight: 1.5,
+                  letterSpacing: 0,
                   ttsSpeed: 1.0,
                   reduceMotion: false
                 })
               }}
-              className="w-full p-3 rounded-md bg-error/10 text-error hover:bg-error/20 transition min-h-touch font-medium"
+              className="flex-1 py-3 rounded-xl font-medium border-2 border-[var(--error)] text-[var(--error)] hover:bg-[var(--error)] hover:text-white transition-all"
+              style={buttonStyle}
             >
-              Reset ke Default
+              Reset
+            </button>
+            <button
+              onClick={onClose}
+              className="flex-1 py-3 rounded-xl font-medium bg-gradient-to-r from-[var(--primary)] to-[var(--secondary)] text-white hover:shadow-lg transition-all"
+              style={buttonStyle}
+            >
+              Tutup
             </button>
           </div>
+
+          <p className="text-center text-[var(--text-muted)] pt-2" style={smallTextStyle}>
+            Pengaturan tersimpan otomatis
+          </p>
         </div>
       </div>
     </div>
