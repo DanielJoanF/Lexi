@@ -49,11 +49,7 @@ export default function Sidebar({ isOpen, onClose }) {
           <Link href="/admin/dashboard" className="flex items-center gap-2">
             <Image
               src="/images/logo1-dark2.png"
-<<<<<<< HEAD
-              alt="SiBaca Logo"
-=======
               alt="Lexi Logo"
->>>>>>> origin/feature/aksesbilitaspanel
               width={100}
               height={40}
               className="object-contain"
