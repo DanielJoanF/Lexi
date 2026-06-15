@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useFileProcessor, SUPPORTED_TYPES } from '@/hooks/useFileProcessor'
 import { useAccessibility } from '@/context/AccessibilityContext'
+import { sendChat } from '@/services/api'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
 
@@ -285,15 +286,24 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
     if (!text || isLoading) return
 
     const userMsg = { role: 'user', content: text }
-    setMessages(prev => [...prev, userMsg])
+    const updatedMessages = [...messages, userMsg]
+    setMessages(updatedMessages)
     setInput('')
     setIsLoading(true)
 
     try {
-      await new Promise(r => setTimeout(r, 1000))
-      setMessages(prev => [...prev, { role: 'assistant', content: `Menarik! Tentang "${text}" - Ini adalah respons demo.` }])
+      // Kirim ke backend Gemini melalui /api/chat
+      const history = updatedMessages.slice(0, -1).map(m => ({
+        role: m.role,
+        content: m.content,
+      }))
+      const result = await sendChat(text, history)
+      const replyText = typeof result === 'string'
+        ? result
+        : result?.simplifiedText || result?.reply || JSON.stringify(result)
+      setMessages(prev => [...prev, { role: 'assistant', content: replyText }])
     } catch (error) {
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Maaf, terjadi kesalahan. Coba lagi nanti.' }])
+      setMessages(prev => [...prev, { role: 'assistant', content: 'Maaf, terjadi kesalahan saat menghubungi Lexi. Coba lagi nanti.' }])
     } finally {
       setIsLoading(false)
     }
@@ -502,40 +512,37 @@ export default function UploadPage() {
     setError(null)
 
     try {
-      await new Promise(r => setTimeout(r, 500))
-      setProgress(30)
-      setStatusText('Membaca file...')
-      await new Promise(r => setTimeout(r, 800))
-      setProgress(60)
-      setStatusText('Mengekstrak teks...')
-      await new Promise(r => setTimeout(r, 800))
-      setProgress(90)
-      setStatusText('AI sedang menyederhanakan teks...')
-      await new Promise(r => setTimeout(r, 1000))
-      setProgress(100)
+      setStatusText(getProgressStatus(fileType, 0))
 
-      const mockText = `Ini adalah teks contoh dari file "${selectedFile.name}".`
+      // Panggil useFileProcessor: ekstrak teks (OCR/PDF/DOCX) + kirim ke AI
+      const result = await processFile(
+        selectedFile,
+        previewUrl,   // Data URL untuk OCR gambar
+        fileType,
+        (p) => {
+          setProgress(p)
+          setStatusText(getProgressStatus(fileType, p))
+        }
+      )
 
-      setSimplifiedText(mockText)
-      setSummary(['Poin penting pertama dari dokumen ini', 'Poin penting kedua yang perlu diperhatikan', 'Kesimpulan dari keseluruhan isi dokumen'])
-      setDifficultWords([
-        { word: 'contoh', definition: 'Contoh adalah sesuatu yang dapat dijadikan pola atau acuan' },
-        { word: 'dokumen', definition: 'Dokumen adalah catatan atau berkas yang berisi informasi' }
-      ])
+      // result berisi: { simplifiedText, summary, difficultWords, documentId }
+      setSimplifiedText(result.simplifiedText || '')
+      setSummary(Array.isArray(result.summary) ? result.summary : [])
+      setDifficultWords(Array.isArray(result.difficultWords) ? result.difficultWords : [])
 
+      // Simpan ke localStorage untuk halaman history
       const newDoc = {
-        id: Date.now(),
+        id: result.documentId || Date.now(),
         fileName: selectedFile.name,
-        originalText: mockText,
-        simplifiedText: mockText,
-        summary: ['Poin penting pertama', 'Poin penting kedua', 'Kesimpulan'],
-        difficultWords: [{ word: 'contoh', definition: 'Contoh adalah sesuatu yang dapat dijadikan pola' }],
-        createdAt: new Date().toISOString()
+        simplifiedText: result.simplifiedText,
+        summary: result.summary,
+        difficultWords: result.difficultWords,
+        createdAt: new Date().toISOString(),
       }
       const existingDocs = JSON.parse(localStorage.getItem('lexi_documents') || '[]')
       localStorage.setItem('lexi_documents', JSON.stringify([newDoc, ...existingDocs].slice(0, 20)))
 
-      setTimeout(() => setPhase('results'), 500)
+      setTimeout(() => setPhase('results'), 300)
 
     } catch (err) {
       setError(err.message || 'Gagal memproses file. Coba lagi.')

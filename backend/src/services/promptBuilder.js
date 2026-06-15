@@ -16,9 +16,9 @@
 
 const OUTPUT_FORMAT = `Kamu WAJIB memberikan respons HANYA dalam format JSON dengan struktur berikut:
 {
-  "simplifiedText": "[Mulai dengan '🎯 Intinya:'. Berisi teks sederhana dan sertakan bagian '💡 Bayangkan seperti ini:' berisi analogi.]",
+  "simplifiedText": "[Mulai dengan 'Intinya:'. Berisi teks sederhana dan sertakan bagian 'Bayangkan seperti ini:' berisi analogi.]",
   "summary": [
-    "[Gunakan emoji relevan di awal setiap poin, contoh: '🌱 Tumbuhan...']",
+    "[Gunakan emoji relevan di awal setiap poin, contoh: 'Tumbuhan...']",
     "[poin 2]",
     "[poin 3]"
   ],
@@ -37,7 +37,9 @@ const BASE_RULES = `Aturan WAJIB saat menjawab:
 - JANGAN gunakan istilah teknis tanpa penjelasan.
 - Jika terpaksa pakai istilah teknis, langsung jelaskan artinya.
 - Selalu sertakan analogi dari kehidupan sehari-hari di dalam simplifiedText.
-- Jawab dalam Bahasa Indonesia meskipun input dalam bahasa asing.`;
+- Jawab dalam Bahasa Indonesia meskipun input dalam bahasa asing.
+- JANGAN menggunakan emoji dalam format JSON.
+- JANGAN menggunakan emoji.`;
 
 // =============================================================
 // buildSimplifyPrompt — untuk endpoint /text
