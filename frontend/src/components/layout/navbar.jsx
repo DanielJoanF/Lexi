@@ -25,7 +25,7 @@ export default function Navbar() {
   // Pilih logo berdasarkan tema
   const getLogoByTheme = () => {
     if (settings.theme === 'dark') {
-      return '/images/logo1-dark.png'  // Logo untuk mode gelap (putih)
+      return '/images/logo1-dark2.png'  // Logo untuk mode gelap (putih)
     }
     return '/images/Logo1.png'  // Logo untuk mode terang
   }

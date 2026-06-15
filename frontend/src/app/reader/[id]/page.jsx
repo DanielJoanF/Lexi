@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { useChat } from '@/context/ChatContext'
 import { useAccessibility } from '@/context/AccessibilityContext'
+import { simplifyText } from '@/services/api'
 
 // ─── Shared TTS Engine (singleton-ish via ref passed down) ──────────────────
 function useTTS(ttsSpeed) {
@@ -34,11 +35,12 @@ function useTTS(ttsSpeed) {
     }
     // Start fresh
     window.speechSynthesis.cancel()
-    const clean = text.replace(/[•*_]/g, '').replace(/\s+/g, ' ').trim()
+    const clean = text.replace(/[•*_#]/g, '').replace(/\s+/g, ' ').trim()
     const utt = new SpeechSynthesisUtterance(clean)
     utt.lang  = 'id-ID'
     utt.rate  = ttsSpeed || 0.9
     utt.pitch = 1.0
+    utt.volume = 1.0
     utt.onend   = () => { setActiveSection(null); setIsPaused(false); utteranceRef.current = null }
     utt.onerror = () => { setActiveSection(null); setIsPaused(false); utteranceRef.current = null }
     utteranceRef.current = utt
@@ -308,11 +310,35 @@ export default function ReaderPage() {
   const handleSimplify = async () => {
     if (!document?.originalText) return
     setIsSimplifying(true)
-    await new Promise(r => setTimeout(r, 2000))
-    setSimplifiedText(document.originalText + '\n\n[Ini adalah teks yang sudah disederhanakan oleh AI]')
-    setSummary(['Poin penting pertama dari dokumen', 'Poin penting kedua yang perlu diperhatikan', 'Kesimpulan dari isi dokumen'])
-    setDifficultWords([{ word: 'contoh', definition: 'Contoh adalah sesuatu yang dapat dijadikan pola atau acuan' }])
-    setIsSimplifying(false)
+    try {
+      const result = await simplifyText(document.originalText, document.fileName)
+      
+      const newSimplifiedText = result.simplifiedText || ''
+      const newSummary = Array.isArray(result.summary) ? result.summary : []
+      const newDifficultWords = Array.isArray(result.difficultWords) ? result.difficultWords : []
+      
+      setSimplifiedText(newSimplifiedText)
+      setSummary(newSummary)
+      setDifficultWords(newDifficultWords)
+      
+      const docs = JSON.parse(localStorage.getItem('lexi_documents') || '[]')
+      const updated = docs.map(d => 
+        d.id === parseInt(id) 
+          ? { 
+              ...d, 
+              simplifiedText: newSimplifiedText, 
+              summary: newSummary, 
+              difficultWords: newDifficultWords 
+            } 
+          : d
+      )
+      localStorage.setItem('lexi_documents', JSON.stringify(updated))
+    } catch (err) {
+      console.error('Gagal menyederhanakan teks:', err)
+      alert('Gagal menyederhanakan teks: ' + err.message)
+    } finally {
+      setIsSimplifying(false)
+    }
   }
 
   if (!document) {
