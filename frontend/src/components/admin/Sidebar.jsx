@@ -34,7 +34,7 @@ export default function Sidebar({ isOpen, onClose }) {
         <div className="flex items-center justify-between px-6 py-5 border-b border-slate-700/50">
           <Link href="/admin/dashboard" className="flex items-center gap-2">
             <Image
-              src="/images/logo1-dark.png"
+              src="/images/logo1-dark2.png"
               alt="SiBaca Logo"
               width={100}
               height={40}

@@ -6,7 +6,6 @@ import { useAdminStats } from '@/hooks/useAdminStats'
 import StatCard from '@/components/admin/StatCard'
 import StatisticsChart from '@/components/admin/StatisticsChart'
 import FileFormatChart from '@/components/admin/FileFormatChart'
-import ActiveUsersCard from '@/components/admin/ActiveUsersCard'
 import DocumentTable from '@/components/admin/DocumentTable'
 
 export default function DashboardPage() {
@@ -74,14 +73,9 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Active Users + Document Table */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-1 lg:order-2">
-          <ActiveUsersCard users={activeUsers} loading={loading} />
-        </div>
-        <div className="lg:col-span-2 lg:order-1">
-          <DocumentTable />
-        </div>
+      {/* Document Table */}
+      <div>
+        <DocumentTable />
       </div>
     </div>
   )

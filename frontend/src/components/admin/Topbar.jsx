@@ -2,7 +2,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { Menu, Bell } from 'lucide-react'
+import { Menu } from 'lucide-react'
 
 const pageTitles = {
   '/admin/dashboard': 'Dashboard',
@@ -14,6 +14,9 @@ const pageTitles = {
 export default function Topbar({ onMenuToggle }) {
   const pathname = usePathname()
   const title = pageTitles[pathname] || 'Dashboard'
+  const adminUser = typeof window !== 'undefined'
+    ? sessionStorage.getItem('lexi_admin_user') || 'admin'
+    : 'admin'
 
   return (
     <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-gray-100">
@@ -28,24 +31,21 @@ export default function Topbar({ onMenuToggle }) {
           </button>
           <div>
             <h1 className="text-xl font-bold text-[#2D3142]">{title}</h1>
-            <p className="text-xs text-gray-400 mt-0.5">Panel Admin SiBaca</p>
+            <p className="text-xs text-gray-400 mt-0.5">Panel Admin Lexi</p>
           </div>
         </div>
 
-        {/* Right — Notifications + Avatar */}
+        {/* Right — Avatar */}
         <div className="flex items-center gap-3">
-          <button className="relative p-2.5 rounded-xl hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors">
-            <Bell className="w-5 h-5" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full" />
-          </button>
-
           <div className="flex items-center gap-3 pl-3 border-l border-gray-200">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#4F8EF7] to-[#6366F1] flex items-center justify-center text-white text-sm font-bold shadow-sm">
-              A
+            <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-bold shadow-sm"
+              style={{ background: 'linear-gradient(135deg, #4F46E5, #06B6D4)' }}
+            >
+              {adminUser.charAt(0).toUpperCase()}
             </div>
             <div className="hidden sm:block">
-              <p className="text-sm font-semibold text-[#2D3142]">Admin</p>
-              <p className="text-xs text-gray-400">admin@sibaca.id</p>
+              <p className="text-sm font-semibold text-[#2D3142]">{adminUser}</p>
+              <p className="text-xs text-gray-400">Administrator</p>
             </div>
           </div>
         </div>

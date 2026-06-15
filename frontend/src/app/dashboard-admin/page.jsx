@@ -8,7 +8,7 @@ import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianG
 export default function DashboardAnalitikAdmin() {
   const [memuat, setMemuat] = useState(true)
   const [kesalahan, setKesalahan] = useState(null)
-  
+
   // State Dinamis yang akan diisi dari Database Backend
   const [statistikWaktu, setStatistikWaktu] = useState({ hariIni: 0, mingguIni: 0, bulanIni: 0, tahunIni: 0 })
   const [dataBulanan, setDataBulanan] = useState([])
@@ -29,13 +29,13 @@ export default function DashboardAnalitikAdmin() {
           // 'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
       })
-      
+
       if (!respon.ok) {
         throw new Error('Gagal memuat data dari database server.')
       }
 
       const dataRiil = await respon.json()
-      
+
       // Memasukkan data database ke dalam state komponen
       setStatistikWaktu(dataRiil.statistikWaktu)
       setDataBulanan(dataRiil.dataBulanan)
@@ -57,7 +57,7 @@ export default function DashboardAnalitikAdmin() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto font-sans text-slate-200">
-      
+
       {/* HEADER UTAMA */}
       <div className="flex justify-between items-center border-b border-slate-800 pb-4 mb-6">
         <div className="flex items-center gap-3">
@@ -115,7 +115,7 @@ export default function DashboardAnalitikAdmin() {
 
       {/* GRID DIAGRAM DATA */}
       <div className="grid md:grid-cols-3 gap-6 mb-8">
-        
+
         {/* DIAGRAM GARIS: TREN BULANAN */}
         <div className="md:col-span-2 bg-slate-900/40 border border-slate-800 p-4 rounded-lg">
           <h2 className="text-xs font-mono uppercase text-slate-500 mb-4 flex items-center gap-2">
@@ -130,7 +130,7 @@ export default function DashboardAnalitikAdmin() {
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                   <XAxis dataKey="name" stroke="#64748b" />
                   <YAxis stroke="#64748b" />
-                  <Tooltip 
+                  <Tooltip
                     contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '6px' }}
                     labelStyle={{ color: '#94a3b8' }}
                   />
@@ -178,10 +178,10 @@ export default function DashboardAnalitikAdmin() {
       <div className="bg-slate-900/30 border border-slate-800 rounded-lg overflow-hidden">
         <div className="p-4 bg-slate-900/80 border-b border-slate-800 flex justify-between items-center">
           <h2 className="text-xs font-semibold font-mono text-slate-300">Log Aktivitas Unggahan Pengguna Terbaru</h2>
-          <button 
-            onClick={ambilDataDariBackend} 
+          <button
+            onClick={ambilDataDariBackend}
             disabled={memuat}
-            className="p-1 text-slate-500 hover:text-slate-300 disabled:opacity-50 transition-colors" 
+            className="p-1 text-slate-500 hover:text-slate-300 disabled:opacity-50 transition-colors"
             title="Segarkan Data"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${memuat ? 'animate-spin' : ''}`} />
@@ -219,11 +219,10 @@ export default function DashboardAnalitikAdmin() {
                     <td className="p-3 font-sans text-slate-300">{log.aksi}</td>
                     <td className="p-3 font-sans text-slate-400 italic max-w-xs truncate">{log.namaFile}</td>
                     <td className="p-3">
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] ${
-                        log.tipeFile === 'PDF' ? 'bg-red-950/40 text-red-400 border border-red-900/30' :
-                        log.tipeFile === 'DOCX' ? 'bg-blue-950/40 text-blue-400 border border-blue-900/30' :
-                        'bg-amber-950/40 text-amber-400 border border-amber-900/30'
-                      }`}>
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] ${log.tipeFile === 'PDF' ? 'bg-red-950/40 text-red-400 border border-red-900/30' :
+                          log.tipeFile === 'DOCX' ? 'bg-blue-950/40 text-blue-400 border border-blue-900/30' :
+                            'bg-amber-950/40 text-amber-400 border border-amber-900/30'
+                        }`}>
                         {log.tipeFile}
                       </span>
                     </td>
