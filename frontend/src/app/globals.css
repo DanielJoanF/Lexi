@@ -12,7 +12,7 @@
 }
 
 @layer base {
-  /* Light Mode */
+  /* Light Mode (Default) */
   :root {
     --bg-primary: #F5F7FA;
     --bg-secondary: #FFFFFF;
@@ -45,25 +45,6 @@
     --primary-dark: #6366F1;
     --primary-light: #312E81;
     --secondary: #22D3EE;
-  }
-
-  /* High Contrast Mode */
-  .high-contrast {
-    --bg-primary: #000000;
-    --bg-secondary: #000000;
-    --bg-card: #000000;
-    --bg-tertiary: #1A1A1A;
-    --text-primary: #FFFFFF;
-    --text-secondary: #FFFFFF;
-    --text-muted: #FFFFFF;
-    --border: #FFFFFF;
-    --primary: #FFFF00;
-    --primary-dark: #FFFF00;
-    --primary-light: #1A1A1A;
-    --secondary: #00FFFF;
-    --success: #00FF00;
-    --error: #FF4444;
-    --warning: #FFFF00;
   }
 
   body {
@@ -181,6 +162,7 @@
   letter-spacing: var(--accessibility-letter-spacing, 0em) !important;
 }
 
+/* Chat Bubble Styles */
 .chat-assistant-bubble {
   background-color: var(--bg-tertiary);
   color: var(--text-primary);
@@ -188,112 +170,11 @@
 }
 
 .chat-user-bubble {
-  background-color: var(--primary);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
   color: white;
 }
 
-.high-contrast body {
-  background-color: #000000;
-  color: #FFFFFF;
-}
-
-.high-contrast .card-modern,
-.high-contrast .card {
-  background-color: #000000 !important;
-  border: 2px solid #FFFFFF !important;
-}
-
-.high-contrast p,
-.high-contrast span,
-.high-contrast li,
-.high-contrast div,
-.high-contrast h1,
-.high-contrast h2,
-.high-contrast h3,
-.high-contrast h4,
-.high-contrast label {
-  color: #FFFFFF !important;
-}
-
-.high-contrast button {
-  background-color: #000000 !important;
-  color: #FFFFFF !important;
-  border: 2px solid #FFFFFF !important;
-}
-
-.high-contrast button:hover {
-  background-color: #FFFFFF !important;
-  color: #000000 !important;
-}
-
-.high-contrast .btn-primary {
-  background-color: #FFFF00 !important;
-  color: #000000 !important;
-  border: 2px solid #FFFFFF !important;
-}
-
-.high-contrast input,
-.high-contrast textarea,
-.high-contrast select {
-  background-color: #000000 !important;
-  color: #FFFFFF !important;
-  border: 2px solid #FFFFFF !important;
-}
-
-.high-contrast input:focus,
-.high-contrast textarea:focus {
-  outline: 2px solid #FFFF00 !important;
-}
-
-.high-contrast .chat-assistant-bubble {
-  background-color: #1A1A1A !important;
-  color: #FFFFFF !important;
-  border: 2px solid #FFFFFF !important;
-}
-
-.high-contrast .chat-user-bubble {
-  background-color: #FFFF00 !important;
-  color: #000000 !important;
-  border: 2px solid #FFFFFF !important;
-}
-
-.high-contrast a {
-  color: #00FFFF !important;
-  text-decoration: underline !important;
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-up {
-  animation: fadeInUp 0.3s ease-out;
-}
-
-/* ============================================
-   FORCE THEME UPDATES - DIREKTIF
-   ============================================ */
-
-/* Light Mode (default) */
-.chat-assistant-bubble {
-  background-color: #F8FAFC !important;
-  color: #1E293B !important;
-  border: 1px solid #E2E8F0 !important;
-}
-
-.chat-user-bubble {
-  background: linear-gradient(135deg, #4F46E5 0%, #06B6D4 100%) !important;
-  color: white !important;
-}
-
-/* Dark Mode */
+/* Dark Mode Chat Bubble */
 .dark .chat-assistant-bubble {
   background-color: #1E293B !important;
   color: #F1F5F9 !important;
@@ -305,20 +186,7 @@
   color: white !important;
 }
 
-/* High Contrast Mode */
-.high-contrast .chat-assistant-bubble {
-  background-color: #000000 !important;
-  color: #FFFFFF !important;
-  border: 2px solid #FFFF00 !important;
-}
-
-.high-contrast .chat-user-bubble {
-  background-color: #FFFF00 !important;
-  color: #000000 !important;
-  border: 2px solid #FFFF00 !important;
-}
-
-/* Chat Window Background */
+/* Chat Window */
 .chat-window {
   background-color: var(--bg-card) !important;
   border-color: var(--border) !important;
@@ -327,11 +195,6 @@
 .dark .chat-window {
   background-color: #1E293B !important;
   border-color: #334155 !important;
-}
-
-.high-contrast .chat-window {
-  background-color: #000000 !important;
-  border-color: #FFFF00 !important;
 }
 
 /* Chat Header */
@@ -343,17 +206,8 @@
   background: linear-gradient(135deg, #818CF8 0%, #22D3EE 100%) !important;
 }
 
-.high-contrast .chat-header {
-  background-color: #000000 !important;
-  border-bottom: 2px solid #FFFF00 !important;
-}
-
 .chat-header-text {
   color: white !important;
-}
-
-.high-contrast .chat-header-text {
-  color: #FFFF00 !important;
 }
 
 /* Context Indicator */
@@ -364,12 +218,6 @@
 
 .dark .context-indicator {
   background-color: #312E81 !important;
-}
-
-.high-contrast .context-indicator {
-  background-color: #000000 !important;
-  border-bottom: 1px solid #FFFF00 !important;
-  color: #FFFF00 !important;
 }
 
 /* Input Area */
@@ -385,12 +233,6 @@
   color: #F1F5F9 !important;
 }
 
-.high-contrast .chat-input {
-  background-color: #000000 !important;
-  border-color: #FFFF00 !important;
-  color: #FFFFFF !important;
-}
-
 /* Send Button */
 .send-button {
   background-color: var(--primary) !important;
@@ -400,17 +242,8 @@
   background: linear-gradient(135deg, #818CF8 0%, #22D3EE 100%) !important;
 }
 
-.high-contrast .send-button {
-  background-color: #FFFF00 !important;
-  border: 2px solid #FFFF00 !important;
-}
-
 .send-button svg {
   color: white !important;
-}
-
-.high-contrast .send-button svg {
-  color: #000000 !important;
 }
 
 /* Quick Suggestions */
@@ -424,74 +257,23 @@
   color: #CBD5E1 !important;
 }
 
-.high-contrast .suggestion-button {
-  background-color: #000000 !important;
-  color: #FFFF00 !important;
-  border: 1px solid #FFFF00 !important;
-}
-
 .suggestion-button:hover {
   background-color: var(--primary) !important;
   color: white !important;
 }
 
-.high-contrast .suggestion-button:hover {
-  background-color: #FFFF00 !important;
-  color: #000000 !important;
+/* Animations */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-/* ============================================
-   TAMBAHAN UNTUK CHAT HEADER HIGH CONTRAST
-   ============================================ */
-
-/* High Contrast - Chat Header agar teks terlihat */
-.high-contrast .bg-\[var\(--primary\)\] {
-  background-color: #000000 !important;
-  border-bottom: 2px solid #FFFF00 !important;
-}
-
-.high-contrast .text-white {
-  color: #FFFF00 !important;
-}
-
-.high-contrast .text-white\/80 {
-  color: #FFFF00 !important;
-}
-
-.high-contrast .text-white\/70 {
-  color: #FFFF00 !important;
-}
-
-.high-contrast button.text-white {
-  color: #FFFF00 !important;
-}
-
-.high-contrast button.text-white:hover {
-  background-color: #FFFF00 !important;
-  color: #000000 !important;
-}
-
-.high-contrast .bg-white\/20 {
-  background-color: #FFFF00 !important;
-}
-
-.high-contrast .bg-white\/20 svg {
-  color: #000000 !important;
-}
-
-/* High Contrast - Icon di header */
-.high-contrast .chat-header svg {
-  color: #FFFF00 !important;
-}
-
-.high-contrast .chat-header button:hover svg {
-  color: #000000 !important;
-}
-
-/* High Contrast - Pastikan semua teks di header terbaca */
-.high-contrast .chat-header .font-semibold,
-.high-contrast .chat-header .text-xs,
-.high-contrast .chat-header p,
-.high-contrast .chat-header span {
-  color: #FFFF00 !important;
+.animate-fade-up {
+  animation: fadeInUp 0.3s ease-out;
 }

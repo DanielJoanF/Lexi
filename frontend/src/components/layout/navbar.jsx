@@ -1,11 +1,11 @@
-// src/components/layout/Navbar.jsx - VERSI RESPONSIF
+// src/components/layout/Navbar.jsx - VERSI HANYA LIGHT & DARK
 'use client'
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { 
   Upload, LayoutDashboard, Settings, Sun, Moon, 
-  Contrast, Type, X, FileText, Menu
+  Type, X, FileText, Menu
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { useAccessibility } from '@/context/AccessibilityContext'
@@ -22,20 +22,26 @@ export default function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const { settings, updateSettings } = useAccessibility()
 
+  // Pilih logo berdasarkan tema
+  const getLogoByTheme = () => {
+    if (settings.theme === 'dark') {
+      return '/images/logo1-dark.png'  // Logo untuk mode gelap (putih)
+    }
+    return '/images/Logo1.png'  // Logo untuk mode terang
+  }
+
+  // Hanya 2 tema: Light dan Dark
   const themes = [
     { id: 'light', name: 'Terang', icon: Sun },
     { id: 'dark', name: 'Gelap', icon: Moon },
-    { id: 'high-contrast', name: 'Kontras', icon: Contrast },
   ]
 
   const currentTheme = themes.find(t => t.id === settings.theme) || themes[0]
   const CurrentThemeIcon = currentTheme.icon
 
   const toggleTheme = () => {
-    const themeIds = ['light', 'dark', 'high-contrast']
-    const currentIndex = themeIds.indexOf(settings.theme)
-    const nextTheme = themeIds[(currentIndex + 1) % themeIds.length]
-    updateSettings({ theme: nextTheme })
+    const newTheme = settings.theme === 'light' ? 'dark' : 'light'
+    updateSettings({ theme: newTheme })
   }
 
   const toggleMode = () => {
@@ -56,17 +62,27 @@ export default function Navbar() {
     return () => document.removeEventListener('click', handleClickOutside)
   }, [isMobileMenuOpen])
 
+  // Ukuran logo lebih proporsional
+  const logoSize = 80
+
   return (
     <>
       <nav className="sticky top-0 z-50 bg-[var(--bg-card)] border-b border-[var(--border)] shadow-sm">
         <div className="container-custom">
           <div className="flex items-center justify-between h-16">
-            {/* Logo */}
+            {/* Logo - Berubah sesuai tema */}
             <Link href="/" className="flex items-center group transition-all duration-300 hover:scale-105">
-              <Image src="/images/Logo1.png" alt="Logo Lexi" width={80} height={80} className="object-contain" priority />
+              <Image 
+                src={getLogoByTheme()} 
+                alt="Logo Lexi" 
+                width={logoSize} 
+                height={logoSize} 
+                className="object-contain" 
+                priority 
+              />
             </Link>
 
-            {/* Desktop Navigation - tampil di md ke atas */}
+            {/* Desktop Navigation */}
             <div className="hidden md:flex items-center gap-1">
               {navLinks.map(({ href, label, icon: Icon }) => {
                 const isActive = pathname === href
@@ -92,7 +108,7 @@ export default function Navbar() {
 
             {/* Right Section - Desktop */}
             <div className="hidden md:flex items-center gap-2">
-              {/* Mode Toggle */}
+              {/* Mode Toggle (Normal/Disleksia) */}
               <button
                 onClick={toggleMode}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium transition-all duration-200 ${
@@ -105,7 +121,7 @@ export default function Navbar() {
                 <span>{getModeLabel()}</span>
               </button>
 
-              {/* Theme Toggle */}
+              {/* Theme Toggle (Light/Dark) */}
               <button
                 onClick={toggleTheme}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium bg-[var(--border)]/50 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all duration-200"
@@ -125,7 +141,6 @@ export default function Navbar() {
 
             {/* Mobile Menu Button */}
             <div className="flex md:hidden items-center gap-2">
-              {/* Mode Toggle Mobile (simplified) */}
               <button
                 onClick={toggleMode}
                 className={`p-2.5 rounded-xl ${
@@ -136,16 +151,12 @@ export default function Navbar() {
               >
                 <Type className="w-5 h-5" />
               </button>
-
-              {/* Theme Toggle Mobile */}
               <button
                 onClick={toggleTheme}
                 className="p-2.5 rounded-xl bg-[var(--border)]/50 text-[var(--text-secondary)]"
               >
                 <CurrentThemeIcon className="w-5 h-5" />
               </button>
-
-              {/* Menu Button */}
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 className="p-2.5 rounded-xl bg-[var(--border)]/50 text-[var(--text-secondary)]"
@@ -179,7 +190,6 @@ export default function Navbar() {
                 </Link>
               )
             })}
-            {/* Settings button in mobile menu */}
             <button
               onClick={() => {
                 setIsMobileMenuOpen(false)
