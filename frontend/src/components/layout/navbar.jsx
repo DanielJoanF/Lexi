@@ -314,7 +314,7 @@ function SettingsModal({ onClose }) {
           {/* Preview */}
           <div className="p-4 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border)]">
             <p className="text-sm text-[var(--text-muted)] mb-2">Preview:</p>
-            <p className="text-[var(--text-primary)]">
+            <p className="reader-content text-[var(--text-primary)]">
               Ini adalah contoh teks dengan pengaturan Anda.
             </p>
           </div>

@@ -121,7 +121,7 @@ export default function SummaryCard({ summary = [], difficultWords = [], onSpeak
                     <div className="flex-shrink-0 w-7 h-7 rounded-full bg-gradient-to-br from-[var(--primary)] to-[var(--secondary)] text-white text-sm font-bold flex items-center justify-center shadow-sm">
                       {idx + 1}
                     </div>
-                    <p className="text-[var(--text-primary)] leading-relaxed flex-1">
+                    <p className="reader-content text-[var(--text-primary)] leading-relaxed flex-1">
                       {point}
                     </p>
                   </li>
@@ -160,7 +160,7 @@ export default function SummaryCard({ summary = [], difficultWords = [], onSpeak
                       <BookOpen className="w-4 h-4" />
                       {word}
                     </p>
-                    <p className="text-sm text-[var(--text-secondary)] mt-2 leading-relaxed">
+                    <p className="reader-content text-sm text-[var(--text-secondary)] mt-2 leading-relaxed">
                       {definition}
                     </p>
                   </div>

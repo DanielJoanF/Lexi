@@ -12,7 +12,7 @@ import { buildChatPrompt } from '../services/promptBuilder.js';
  */
 export const chat = async (req, res, next) => {
   try {
-    const { message, history = [] } = req.body;
+    const { message, history = [], contextText = null } = req.body;
 
     // --- Validasi input ---
     if (!message || typeof message !== 'string' || !message.trim()) {
@@ -25,7 +25,7 @@ export const chat = async (req, res, next) => {
     const trimmedHistory = Array.isArray(history) ? history.slice(-20) : [];
 
     // --- Bangun prompt & panggil Gemini ---
-    const prompt = buildChatPrompt(message.trim(), trimmedHistory);
+    const prompt = buildChatPrompt(message.trim(), trimmedHistory, contextText);
     const { result, fromCache } = await callGemini(prompt);
 
     res.status(200).json({
