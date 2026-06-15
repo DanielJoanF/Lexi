@@ -1,0 +1,35 @@
+steps:
+  # Build the container image using build-arg
+  - name: 'gcr.io/cloud-builders/docker'
+    args: 
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/lexi-frontend'
+      - '--build-arg'
+      - 'NEXT_PUBLIC_API_URL=${_NEXT_PUBLIC_API_URL}'
+      - '.'
+  
+  # Push the image to Artifact Registry / Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/lexi-frontend']
+
+  # Deploy the image to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args: 
+      - 'run'
+      - 'deploy'
+      - 'lexi-frontend'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/lexi-frontend'
+      - '--region'
+      - 'asia-southeast2'
+      - '--allow-unauthenticated'
+      - '--port'
+      - '3000'
+
+substitutions:
+  _NEXT_PUBLIC_API_URL: 'http://localhost:5000'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
