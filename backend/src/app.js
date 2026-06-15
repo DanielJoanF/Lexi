@@ -6,6 +6,7 @@ import textRoutes from './routes/textRoutes.js';
 import documentRoutes from './routes/documentRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import ttsRoutes from './routes/ttsRoutes.js';
 
 
 const app = express();
@@ -34,6 +35,8 @@ app.use('/api/text', textRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/tts', ttsRoutes);
+
 
 // ===========================
 // 404 Handler — Route yang tidak ditemukan

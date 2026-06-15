@@ -5,7 +5,7 @@ const { Schema } = mongoose;
 const systemConfigSchema = new Schema({
   siteName: {
     type: String,
-    default: 'SiBaca Admin',
+    default: 'LEXI',
     trim: true,
   },
   maxUploadSize: {

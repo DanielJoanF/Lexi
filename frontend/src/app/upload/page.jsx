@@ -11,6 +11,7 @@ import {
 import { useFileProcessor, SUPPORTED_TYPES } from '@/hooks/useFileProcessor'
 import { useAccessibility } from '@/context/AccessibilityContext'
 import { sendChat } from '@/services/api'
+import { useTTS } from '@/hooks/useTTS'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
 
@@ -281,8 +282,8 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
   const { settings } = useAccessibility()
   const isHighContrast = settings.theme === 'high-contrast'
   
-  // State untuk TTS
-  const [activeSectionId, setActiveSectionId] = useState(null)
+  // Hook untuk TTS
+  const tts = useTTS()
   
   const [messages, setMessages] = useState([
     { role: 'assistant', content: `Dokumen "${fileName}" sudah berhasil diproses!\n\nAku sudah membaca dan meringkas isinya. Ada yang ingin kamu tanyakan?` }
@@ -292,47 +293,12 @@ function ResultsView({ fileName, simplifiedText, summary, difficultWords, onRese
   const [showFullText, setShowFullText] = useState(false)
   const messagesEndRef = useRef(null)
 
-  // Fungsi TTS untuk membacakan teks
-  const speak = (text, sectionId) => {
-    if (!window.speechSynthesis) {
-      alert('Browser tidak mendukung text-to-speech')
-      return
-    }
-    
-    // Jika section yang sama diklik, hentikan suara
-    if (activeSectionId === sectionId) {
-      window.speechSynthesis.cancel()
-      setActiveSectionId(null)
-      return
-    }
-    
-    // Hentikan suara yang sedang berjalan
-    window.speechSynthesis.cancel()
-    
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.lang = 'id-ID'
-    utterance.rate = settings.ttsSpeed || 0.9
-    utterance.pitch = 1.0
-    
-    utterance.onend = () => {
-      setActiveSectionId(null)
-    }
-    
-    utterance.onerror = (e) => {
-      console.error('TTS Error:', e)
-      setActiveSectionId(null)
-    }
-    
-    window.speechSynthesis.speak(utterance)
-    setActiveSectionId(sectionId)
-  }
-
   // Komponen TTS Button
   const TTSButton = ({ text, sectionId }) => {
-    const isActive = activeSectionId === sectionId
+    const isActive = tts.activeSection === sectionId
     return (
       <button
-        onClick={() => speak(text, sectionId)}
+        onClick={() => tts.speak(text, sectionId)}
         className={`flex items-center gap-2 px-3 py-1.5 rounded-lg transition-all duration-200 text-xs font-medium ${
           isActive
             ? 'bg-amber-500 text-white'

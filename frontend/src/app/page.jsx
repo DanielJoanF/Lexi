@@ -10,6 +10,7 @@ import {
   ArrowRight, Rocket
 } from 'lucide-react'
 import { useAccessibility } from '@/context/AccessibilityContext'
+import { getTtsDemoUrl } from '@/services/api'
 
 export default function HomePage() {
   const router = useRouter()
@@ -23,29 +24,15 @@ export default function HomePage() {
   // State untuk Live Demo suara
   const [isPlayingDemo, setIsPlayingDemo] = useState(false)
   const utteranceRef = useRef(null)
+  const audioRef = useRef(null)
 
   const isHighContrast = settings.theme === 'high-contrast'
 
-  // Fungsi untuk memutar suara demo
-  const playDemoAudio = () => {
-    // Hentikan suara yang sedang berjalan
-    if (utteranceRef.current) {
-      window.speechSynthesis.cancel()
-      utteranceRef.current = null
-      setIsPlayingDemo(false)
-      return
-    }
-
-    const text = "Halo! Saya Lexi, asisten AI Anda. Saya akan membantu Anda membaca dengan lebih nyaman."
-
-    // Cek apakah browser mendukung Speech Synthesis
+  const playLocalDemoFallback = (text) => {
     if (!window.speechSynthesis) {
       alert('Browser Anda tidak mendukung fitur text-to-speech. Silakan gunakan Chrome, Edge, atau Safari terbaru.')
       return
     }
-
-    // Hentikan suara yang sedang berjalan
-    window.speechSynthesis.cancel()
 
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.lang = 'id-ID' // Bahasa Indonesia
@@ -55,34 +42,101 @@ export default function HomePage() {
 
     utterance.onstart = () => {
       setIsPlayingDemo(true)
-      console.log('Demo audio started')
+      console.log('Local fallback demo audio started')
     }
 
     utterance.onend = () => {
       setIsPlayingDemo(false)
       utteranceRef.current = null
-      console.log('Demo audio ended')
+      console.log('Local fallback demo audio ended')
     }
 
     utterance.onerror = (event) => {
       console.error('Speech synthesis error:', event)
       setIsPlayingDemo(false)
       utteranceRef.current = null
-      alert('Gagal memutar suara. Silakan coba lagi.')
+      alert('Gagal memutar suara demo.')
     }
 
     utteranceRef.current = utterance
     window.speechSynthesis.speak(utterance)
   }
 
+  // Fungsi untuk memutar suara demo
+  const playDemoAudio = () => {
+    // 1. Jika sedang memutar suara ElevenLabs, hentikan
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current = null
+      setIsPlayingDemo(false)
+      return
+    }
+
+    // 2. Jika sedang memutar suara lokal, hentikan
+    if (utteranceRef.current) {
+      window.speechSynthesis?.cancel()
+      utteranceRef.current = null
+      setIsPlayingDemo(false)
+      return
+    }
+
+    const text = "Halo! Saya Lexi, asisten AI Anda. Saya akan membantu Anda membaca dengan lebih nyaman."
+
+    // Hentikan suara lain di browser
+    window.speechSynthesis?.cancel()
+
+    // Coba putar via ElevenLabs demo endpoint
+    console.log('[Demo] Mencoba memutar audio demo ElevenLabs')
+    const audioUrl = getTtsDemoUrl()
+    const audio = new Audio(audioUrl)
+
+    let hasStartedPlaying = false
+
+    audio.onplay = () => {
+      hasStartedPlaying = true
+      setIsPlayingDemo(true)
+    }
+
+    audio.onended = () => {
+      setIsPlayingDemo(false)
+      audioRef.current = null
+      console.log('ElevenLabs demo audio ended')
+    }
+
+    audio.onerror = () => {
+      if (!hasStartedPlaying) {
+        console.warn('[Demo] ElevenLabs demo gagal/belum dikonfigurasi, beralih ke suara lokal browser')
+        audioRef.current = null
+        playLocalDemoFallback(text)
+      } else {
+        console.warn('[Demo] Eror minor setelah audio mulai diputar, diabaikan.')
+      }
+    }
+
+    audioRef.current = audio
+    audio.play().catch((err) => {
+      if (err.name !== 'AbortError') {
+        audioRef.current = null
+        playLocalDemoFallback(text)
+      } else {
+        console.log('[Demo] Playback dibatalkan oleh pengguna.')
+      }
+    })
+  }
+
   // Hentikan suara saat komponen unmount
   const stopDemoAudio = () => {
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current = null
+    }
     if (window.speechSynthesis) {
       window.speechSynthesis.cancel()
     }
     setIsPlayingDemo(false)
     utteranceRef.current = null
   }
+
 
   const handleDragOver = useCallback((e) => {
     e.preventDefault()

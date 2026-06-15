@@ -50,3 +50,17 @@ export const chatLimiter = rateLimit({
     },
   },
 });
+
+// Rate limiter khusus untuk Text-to-Speech (mencegah kehabisan kuota ElevenLabs)
+export const ttsLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 menit
+  max: 40, // batas 40 request per IP per 15 menit
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: 'RATE_LIMIT_EXCEEDED',
+    message: 'Terlalu banyak permintaan pembacaan suara. Harap tunggu beberapa saat lagi.',
+  },
+});
+

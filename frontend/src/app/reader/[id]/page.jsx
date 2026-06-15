@@ -9,62 +9,14 @@ import {
 import { useChat } from '@/context/ChatContext'
 import { useAccessibility } from '@/context/AccessibilityContext'
 import { simplifyText } from '@/services/api'
+import { useTTS } from '@/hooks/useTTS'
 
-// ─── Shared TTS Engine (singleton-ish via ref passed down) ──────────────────
-function useTTS(ttsSpeed) {
-  const [activeSection, setActiveSection] = useState(null) // 'summary' | 'vocab' | 'text' | null
-  const [isPaused, setIsPaused]   = useState(false)
-  const utteranceRef = useRef(null)
 
-  const stop = useCallback(() => {
-    window.speechSynthesis?.cancel()
-    setActiveSection(null)
-    setIsPaused(false)
-    utteranceRef.current = null
-  }, [])
-
-  const speak = useCallback((text, sectionId) => {
-    if (!window.speechSynthesis || !text) return
-    // If already playing the same section → stop
-    if (activeSection === sectionId && !isPaused) { stop(); return }
-    // Resume if paused on same section
-    if (activeSection === sectionId && isPaused) {
-      window.speechSynthesis.resume()
-      setIsPaused(false)
-      return
-    }
-    // Start fresh
-    window.speechSynthesis.cancel()
-    const clean = text.replace(/[•*_#]/g, '').replace(/\s+/g, ' ').trim()
-    const utt = new SpeechSynthesisUtterance(clean)
-    utt.lang  = 'id-ID'
-    utt.rate  = ttsSpeed || 0.9
-    utt.pitch = 1.0
-    utt.volume = 1.0
-    utt.onend   = () => { setActiveSection(null); setIsPaused(false); utteranceRef.current = null }
-    utt.onerror = () => { setActiveSection(null); setIsPaused(false); utteranceRef.current = null }
-    utteranceRef.current = utt
-    window.speechSynthesis.speak(utt)
-    setActiveSection(sectionId)
-    setIsPaused(false)
-  }, [activeSection, isPaused, stop, ttsSpeed])
-
-  const pause = useCallback((sectionId) => {
-    if (activeSection !== sectionId) return
-    window.speechSynthesis?.pause()
-    setIsPaused(true)
-  }, [activeSection])
-
-  // cleanup on unmount
-  useEffect(() => () => { window.speechSynthesis?.cancel() }, [])
-
-  return { activeSection, isPaused, speak, pause, stop }
-}
 
 // ─── Eye-catching TTS Button ─────────────────────────────────────────────────
 function TTSButton({ sectionId, text, tts, label, colorClass }) {
-  const isActive  = tts.activeSection === sectionId
-  const isPaused  = isActive && tts.isPaused
+  const isActive = tts.activeSection === sectionId
+  const isPaused = isActive && tts.isPaused
   const isPlaying = isActive && !tts.isPaused
 
   const handleClick = () => {
@@ -210,7 +162,7 @@ function TextReaderContent({ text, difficultWords = [], isLoading, tts }) {
             if (/^\s+$/.test(token)) return <span key={tokenIdx}>{token}</span>
             const cleanWord = token.replace(/[.,!?;:""''()\[\]]/g, '').toLowerCase()
             const isDifficult = difficultWordMap.has(cleanWord)
-            const definition  = isDifficult ? difficultWordMap.get(cleanWord) : null
+            const definition = isDifficult ? difficultWordMap.get(cleanWord) : null
             if (isDifficult) {
               return (
                 <button
@@ -280,27 +232,27 @@ function TextReaderContent({ text, difficultWords = [], isLoading, tts }) {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function ReaderPage() {
-  const { id }     = useParams()
-  const router     = useRouter()
+  const { id } = useParams()
+  const router = useRouter()
   const { openChat } = useChat()
   const { settings } = useAccessibility()
 
-  const [document,      setDocument]      = useState(null)
+  const [document, setDocument] = useState(null)
   const [simplifiedText, setSimplifiedText] = useState(null)
-  const [summary,        setSummary]       = useState([])
+  const [summary, setSummary] = useState([])
   const [difficultWords, setDifficultWords] = useState([])
-  const [isSimplifying,  setIsSimplifying] = useState(false)
-  const [showSummary,    setShowSummary]   = useState(true)
+  const [isSimplifying, setIsSimplifying] = useState(false)
+  const [showSummary, setShowSummary] = useState(true)
 
   const tts = useTTS(settings.ttsSpeed)
 
   useEffect(() => {
-    const docs  = JSON.parse(localStorage.getItem('lexi_documents') || '[]')
+    const docs = JSON.parse(localStorage.getItem('lexi_documents') || '[]')
     const found = docs.find(d => d.id === parseInt(id))
     if (found) {
       setDocument(found)
       if (found.simplifiedText) setSimplifiedText(found.simplifiedText)
-      if (found.summary)        setSummary(found.summary)
+      if (found.summary) setSummary(found.summary)
       if (found.difficultWords) setDifficultWords(found.difficultWords)
     } else {
       router.push('/upload')
@@ -312,24 +264,24 @@ export default function ReaderPage() {
     setIsSimplifying(true)
     try {
       const result = await simplifyText(document.originalText, document.fileName)
-      
+
       const newSimplifiedText = result.simplifiedText || ''
       const newSummary = Array.isArray(result.summary) ? result.summary : []
       const newDifficultWords = Array.isArray(result.difficultWords) ? result.difficultWords : []
-      
+
       setSimplifiedText(newSimplifiedText)
       setSummary(newSummary)
       setDifficultWords(newDifficultWords)
-      
+
       const docs = JSON.parse(localStorage.getItem('lexi_documents') || '[]')
-      const updated = docs.map(d => 
-        d.id === parseInt(id) 
-          ? { 
-              ...d, 
-              simplifiedText: newSimplifiedText, 
-              summary: newSummary, 
-              difficultWords: newDifficultWords 
-            } 
+      const updated = docs.map(d =>
+        d.id === parseInt(id)
+          ? {
+            ...d,
+            simplifiedText: newSimplifiedText,
+            summary: newSummary,
+            difficultWords: newDifficultWords
+          }
           : d
       )
       localStorage.setItem('lexi_documents', JSON.stringify(updated))
@@ -352,8 +304,8 @@ export default function ReaderPage() {
   const displayText = simplifiedText || document.originalText
 
   // Build plain-text versions for TTS
-  const summaryText  = summary.map((p, i) => `Poin ${i + 1}. ${p}`).join('. ')
-  const vocabText    = difficultWords.map(({ word, definition }) => `${word}: ${definition}`).join('. ')
+  const summaryText = summary.map((p, i) => `Poin ${i + 1}. ${p}`).join('. ')
+  const vocabText = difficultWords.map(({ word, definition }) => `${word}: ${definition}`).join('. ')
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] pb-12">

@@ -1,39 +1,40 @@
-// src/components/reader/TTSControls.jsx - VERSI DENGAN DEBUG
+// src/components/reader/TTSControls.jsx
 'use client'
 
 import { useEffect, useCallback, useRef, useState } from 'react'
-import { Play, Pause, Square, Volume2 } from 'lucide-react'
+import { Play, Pause, Square } from 'lucide-react'
 import { useAccessibility } from '@/context/AccessibilityContext'
+import { fetchTtsAudio } from '@/services/api'
 
 export default function TTSControls({ text, onWordBoundary }) {
   const { settings } = useAccessibility()
   const [isPlaying, setIsPlaying] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
-  const utteranceRef = useRef(null)
-  const charOffsetRef = useRef(0)
-  const isPlayingRef = useRef(false)
   const [isSpeechSupported, setIsSpeechSupported] = useState(true)
   const [error, setError] = useState(null)
 
-  // Cek dukungan browser
+  const utteranceRef = useRef(null)
+  const audioRef = useRef(null)
+  const audioUrlRef = useRef(null)
+  const isCloudTtsRef = useRef(false)
+  const charOffsetRef = useRef(0)
+  const isPlayingRef = useRef(false)
+  const currentRequestRef = useRef(null)
+
+  // Cek dukungan browser untuk fallback
   useEffect(() => {
     if (!window.speechSynthesis) {
-      setIsSpeechSupported(false)
-      setError('Browser tidak mendukung Text-to-Speech')
-    } else {
-      // Coba load voices
-      const loadVoices = () => {
-        const voices = window.speechSynthesis.getVoices()
-        console.log('Voices available:', voices.length)
-      }
-      loadVoices()
-      window.speechSynthesis.onvoiceschanged = loadVoices
+      setIsSpeechSupported(false);
     }
   }, [])
 
-  useEffect(() => { isPlayingRef.current = isPlaying }, [isPlaying])
+  useEffect(() => {
+    isPlayingRef.current = isPlaying
+  }, [isPlaying])
 
   const cancelSilently = useCallback(() => {
+    currentRequestRef.current = null
+    // 1. Stop SpeechSynthesis
     if (utteranceRef.current) {
       utteranceRef.current.onboundary = null
       utteranceRef.current.onend = null
@@ -41,44 +42,61 @@ export default function TTSControls({ text, onWordBoundary }) {
       utteranceRef.current = null
     }
     window.speechSynthesis?.cancel()
+
+    // 2. Stop HTML5 Audio
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current.onended = null
+      audioRef.current.onerror = null
+      audioRef.current = null
+    }
+
+    // 3. Revoke Blob URL
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current)
+      audioUrlRef.current = null
+    }
+
+    isCloudTtsRef.current = false
   }, [])
 
-  const playFrom = useCallback((offset) => {
+  const fallbackToLocal = useCallback((offset) => {
     if (!text || !window.speechSynthesis) {
-      console.error('No text or speech synthesis not available')
+      setError('Browser tidak mendukung Text-to-Speech.')
+      setIsPlaying(false)
+      setIsPaused(false)
       return
     }
-    
+
     const slicedText = text.slice(offset)
     if (!slicedText.trim()) return
 
-    console.log('Playing from offset:', offset, 'Text length:', slicedText.length)
+    console.log('[TTS] Falling back to Web Speech API from offset:', offset)
 
     const utterance = new SpeechSynthesisUtterance(slicedText)
     utterance.lang = 'id-ID'
-    utterance.rate = settings.ttsSpeed || 1.0
-    utterance.pitch = 1.0
-    utterance.volume = 1.0
+    utterance.rate = settings.ttsSpeed || 0.9
 
     utterance.onboundary = (event) => {
       if (event.name === 'word') {
-        charOffsetRef.current = offset + event.charIndex
-        if (onWordBoundary) {
-          const slice = text.slice(charOffsetRef.current)
-          const match = slice.match(/^[\w''-]+/)
-          if (match) onWordBoundary(match[0])
+        const globalOffset = offset + event.charIndex
+        charOffsetRef.current = globalOffset
+
+        // Find current word
+        const remainingText = text.slice(globalOffset)
+        const wordMatch = remainingText.match(/^[\w\d]+/)
+        if (wordMatch && onWordBoundary) {
+          onWordBoundary(wordMatch[0])
         }
       }
     }
 
     utterance.onstart = () => {
-      console.log('TTS started')
       setIsPlaying(true)
       setIsPaused(false)
     }
 
     utterance.onend = () => {
-      console.log('TTS ended')
       setIsPlaying(false)
       setIsPaused(false)
       charOffsetRef.current = 0
@@ -86,16 +104,91 @@ export default function TTSControls({ text, onWordBoundary }) {
     }
 
     utterance.onerror = (e) => {
-      console.error('TTS error:', e)
-      setError(`Error: ${e.error || 'Unknown error'}`)
+      console.error('Web Speech API error:', e)
+      setError(`Local TTS Error: ${e.error || 'Unknown error'}`)
       setIsPlaying(false)
       setIsPaused(false)
       charOffsetRef.current = 0
+      if (onWordBoundary) onWordBoundary(null)
     }
 
     utteranceRef.current = utterance
+    isCloudTtsRef.current = false
     window.speechSynthesis.speak(utterance)
   }, [text, settings.ttsSpeed, onWordBoundary])
+
+  const playFrom = useCallback(async (offset) => {
+    if (!text) return
+
+    const slicedText = text.slice(offset)
+    if (!slicedText.trim()) return
+
+    console.log('[TTS] Attempting ElevenLabs TTS from offset:', offset)
+    setError(null)
+
+    const requestId = Math.random().toString(36).substring(7)
+    currentRequestRef.current = requestId
+
+    try {
+      // Fetch audio from backend (ElevenLabs TTS)
+      const blobUrl = await fetchTtsAudio(slicedText)
+
+      if (currentRequestRef.current !== requestId) {
+        URL.revokeObjectURL(blobUrl)
+        return
+      }
+
+      const audio = new Audio(blobUrl)
+      let hasStartedPlaying = false
+      
+      audio.onplay = () => {
+        hasStartedPlaying = true
+        setIsPlaying(true)
+        setIsPaused(false)
+      }
+
+      audio.onended = () => {
+        if (currentRequestRef.current === requestId) {
+          setIsPlaying(false)
+          setIsPaused(false)
+          charOffsetRef.current = 0
+          if (onWordBoundary) onWordBoundary(null)
+          cancelSilently()
+        }
+      }
+
+      audio.onerror = (e) => {
+        if (currentRequestRef.current !== requestId) return
+
+        if (!hasStartedPlaying) {
+          console.warn('[TTS] ElevenLabs playback error, switching to local:', e)
+          cancelSilently()
+          fallbackToLocal(offset)
+        } else {
+          console.warn('[TTS] Eror minor setelah audio mulai diputar, diabaikan.')
+        }
+      }
+
+      audioRef.current = audio
+      audioUrlRef.current = blobUrl
+      isCloudTtsRef.current = true
+
+      // Word boundary is not supported for cloud audio stream, clear highlight
+      if (onWordBoundary) onWordBoundary(null)
+
+      await audio.play()
+    } catch (err) {
+      if (currentRequestRef.current !== requestId) return
+
+      if (err.name !== 'AbortError') {
+        console.warn('[TTS] ElevenLabs synthesis failed, switching to local:', err.message)
+        cancelSilently()
+        fallbackToLocal(offset)
+      } else {
+        console.log('[TTS] Playback dibatalkan oleh pengguna.')
+      }
+    }
+  }, [text, cancelSilently, fallbackToLocal, onWordBoundary])
 
   const stopSpeech = useCallback(() => {
     cancelSilently()
@@ -107,35 +200,42 @@ export default function TTSControls({ text, onWordBoundary }) {
   }, [cancelSilently, onWordBoundary])
 
   const pauseSpeech = useCallback(() => {
-    if (window.speechSynthesis && isPlaying) {
+    if (isCloudTtsRef.current && audioRef.current && isPlaying) {
+      audioRef.current.pause()
+      setIsPaused(true)
+      setIsPlaying(false)
+    } else if (!isCloudTtsRef.current && window.speechSynthesis && isPlaying) {
       window.speechSynthesis.pause()
       setIsPaused(true)
       setIsPlaying(false)
-      console.log('TTS paused')
     }
   }, [isPlaying])
 
   const resumeSpeech = useCallback(() => {
-    if (window.speechSynthesis && isPaused) {
+    if (isCloudTtsRef.current && audioRef.current && isPaused) {
+      audioRef.current.play().catch(err => {
+        console.error('Failed to resume audio:', err)
+        setError('Gagal melanjutkan putar audio.')
+      })
+      setIsPaused(false)
+      setIsPlaying(true)
+    } else if (!isCloudTtsRef.current && window.speechSynthesis && isPaused) {
       window.speechSynthesis.resume()
       setIsPaused(false)
       setIsPlaying(true)
-      console.log('TTS resumed')
     }
   }, [isPaused])
 
   const startSpeech = useCallback(() => {
-    if (!text || !window.speechSynthesis) {
-      console.error('Cannot start: no text or speech synthesis')
-      setError('Teks kosong atau browser tidak mendukung')
+    if (!text) {
+      setError('Teks kosong atau tidak ada.')
       return
     }
     
-    // Pastikan tidak ada suara yang sedang berjalan
     cancelSilently()
     charOffsetRef.current = 0
     
-    // Small delay to ensure cancel is processed
+    // Small timeout to allow cancel processing
     setTimeout(() => {
       playFrom(0)
     }, 50)
@@ -143,32 +243,29 @@ export default function TTSControls({ text, onWordBoundary }) {
     setError(null)
   }, [text, cancelSilently, playFrom])
 
-  // Handle kecepatan berubah
+  // Handle speed changes during playback
   useEffect(() => {
     if (isPlayingRef.current && text) {
       const offset = charOffsetRef.current
       cancelSilently()
-      setTimeout(() => {
+      // Note: speed changes are handled by native speech only
+      if (!isCloudTtsRef.current) {
         playFrom(offset)
-      }, 50)
+      } else {
+        // If ElevenLabs, speed change does not restart the track mid-way (limitation of static audio stream)
+        // Re-requesting would waste API character limits.
+      }
     }
   }, [settings.ttsSpeed, text, cancelSilently, playFrom])
 
-  // Bersihkan saat unmount
+  // Clean up on unmount
   useEffect(() => {
     return () => { 
       cancelSilently()
     }
   }, [cancelSilently])
 
-  // Debug: log when text changes
-  useEffect(() => {
-    if (text) {
-      console.log('Text loaded, length:', text.length)
-    }
-  }, [text])
-
-  if (!isSpeechSupported) {
+  if (!isSpeechSupported && !isCloudTtsRef.current) {
     return (
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 bg-[var(--bg-card)] rounded-lg shadow-lg border border-[var(--border)] p-3">
         <p className="text-sm text-[var(--text-secondary)]">Browser tidak mendukung text-to-speech</p>
@@ -194,7 +291,8 @@ export default function TTSControls({ text, onWordBoundary }) {
       ) : (
         <button
           onClick={resumeSpeech}
-          className="w-11 h-11 rounded-full bg-[var(--primary)] text-white flex items-center justify-center hover:bg-[var(--primary-dark)] transition"
+          className="w-11 h-11 rounded-full bg-[var(--primary)] text-white hover:bg-[var(--primary-dark)] flex items-center justify-center transition"
+          aria-label="Lanjutkan mendengarkan"
         >
           <Play className="w-5 h-5" />
         </button>
@@ -224,17 +322,8 @@ export default function TTSControls({ text, onWordBoundary }) {
         <Square className="w-5 h-5" />
       </button>
 
-      {(isPlaying || isPaused) && (
-        <div className="ml-2 px-3 flex items-center gap-2">
-          <Volume2 className={`w-4 h-4 text-[var(--primary)] ${isPlaying ? 'animate-pulse' : ''}`} />
-          <span className="text-sm text-[var(--text-secondary)]">
-            {isPaused ? 'Dijeda' : 'Membacakan...'}
-          </span>
-        </div>
-      )}
-
       {error && (
-        <div className="ml-2 px-3 text-xs text-red-500">
+        <div className="ml-2 px-3 text-xs text-red-500 max-w-[200px] truncate" title={error}>
           {error}
         </div>
       )}
