@@ -152,6 +152,8 @@ export default function TTSControls({ text, onWordBoundary }) {
 
       // Pasang audio asli dari blob URL
       audio.src = blobUrl
+      audio.defaultPlaybackRate = settings.ttsSpeed || 0.9
+      audio.playbackRate = settings.ttsSpeed || 0.9
       let hasStartedPlaying = false
       
       audio.onplay = () => {
@@ -199,7 +201,7 @@ export default function TTSControls({ text, onWordBoundary }) {
         console.log('[TTS] Playback dibatalkan oleh pengguna.')
       }
     }
-  }, [text, cancelSilently, fallbackToLocal, onWordBoundary])
+  }, [text, cancelSilently, fallbackToLocal, onWordBoundary, settings.ttsSpeed])
 
   const stopSpeech = useCallback(() => {
     cancelSilently()
@@ -254,17 +256,21 @@ export default function TTSControls({ text, onWordBoundary }) {
     setError(null)
   }, [text, cancelSilently, playFrom])
 
+  // Handle dynamic speed changes for cloud TTS (ElevenLabs)
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = settings.ttsSpeed || 0.9
+    }
+  }, [settings.ttsSpeed])
+
   // Handle speed changes during playback
   useEffect(() => {
     if (isPlayingRef.current && text) {
-      const offset = charOffsetRef.current
-      cancelSilently()
       // Note: speed changes are handled by native speech only
       if (!isCloudTtsRef.current) {
+        const offset = charOffsetRef.current
+        cancelSilently()
         playFrom(offset)
-      } else {
-        // If ElevenLabs, speed change does not restart the track mid-way (limitation of static audio stream)
-        // Re-requesting would waste API character limits.
       }
     }
   }, [settings.ttsSpeed, text, cancelSilently, playFrom])

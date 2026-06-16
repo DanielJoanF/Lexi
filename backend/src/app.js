@@ -7,6 +7,7 @@ import documentRoutes from './routes/documentRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import ttsRoutes from './routes/ttsRoutes.js';
+import { adminAuth } from './middleware/adminAuth.js';
 
 
 const app = express();
@@ -32,9 +33,9 @@ app.get('/api/health', (req, res) => {
 // Routes
 // ===========================
 app.use('/api/text', textRoutes);
-app.use('/api/documents', documentRoutes);
+app.use('/api/documents', adminAuth, documentRoutes);
 app.use('/api/chat', chatRoutes);
-app.use('/api/admin', adminRoutes);
+app.use('/api/admin', adminAuth, adminRoutes);
 app.use('/api/tts', ttsRoutes);
 
 

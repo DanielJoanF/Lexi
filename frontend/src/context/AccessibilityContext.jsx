@@ -2,6 +2,7 @@
 'use client'
 
 import { createContext, useContext, useState, useEffect } from 'react'
+import { usePathname } from 'next/navigation'
 
 const AccessibilityContext = createContext()
 
@@ -18,6 +19,7 @@ const DEFAULT_SETTINGS = {
 export function AccessibilityProvider({ children }) {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [isLoaded, setIsLoaded] = useState(false)
+  const pathname = usePathname()
 
   useEffect(() => {
     const saved = localStorage.getItem('lexi_accessibility')
@@ -37,22 +39,23 @@ export function AccessibilityProvider({ children }) {
     
     const root = document.documentElement
     const body = document.body
+    const isAdmin = pathname?.startsWith('/admin')
     
-    // 1. Apply theme
+    // 1. Apply theme (keep dark mode if set, or keep it standard light/dark)
     root.classList.remove('dark')
     if (settings.theme === 'dark') {
       root.classList.add('dark')
     }
     
-    // 2. Apply dyslexic font
-    if (settings.fontType === 'dyslexic') {
+    // 2. Apply dyslexic font (only if not admin)
+    if (settings.fontType === 'dyslexic' && !isAdmin) {
       root.classList.add('font-dyslexic')
     } else {
       root.classList.remove('font-dyslexic')
     }
     
-    // 3. Apply reduce motion
-    if (settings.reduceMotion) {
+    // 3. Apply reduce motion (only if not admin)
+    if (settings.reduceMotion && !isAdmin) {
       root.classList.add('reduce-motion')
     } else {
       root.classList.remove('reduce-motion')
@@ -63,25 +66,35 @@ export function AccessibilityProvider({ children }) {
     const lineHeight = settings.lineHeight
     const letterSpacing = settings.letterSpacing / 100
     
-    // 5. Set CSS variables
-    root.style.setProperty('--accessibility-font-size', `${fontSize}px`)
-    root.style.setProperty('--accessibility-line-height', lineHeight)
-    root.style.setProperty('--accessibility-letter-spacing', `${letterSpacing}em`)
-    
-    // 6. Apply langsung ke body untuk semua elemen
-    body.style.fontSize = `${fontSize}px`
-    body.style.lineHeight = lineHeight
-    body.style.letterSpacing = `${letterSpacing}em`
+    // 5. Set CSS variables and body style (or clear if admin)
+    if (isAdmin) {
+      root.style.removeProperty('--accessibility-font-size')
+      root.style.removeProperty('--accessibility-line-height')
+      root.style.removeProperty('--accessibility-letter-spacing')
+      body.style.fontSize = ''
+      body.style.lineHeight = ''
+      body.style.letterSpacing = ''
+    } else {
+      root.style.setProperty('--accessibility-font-size', `${fontSize}px`)
+      root.style.setProperty('--accessibility-line-height', lineHeight)
+      root.style.setProperty('--accessibility-letter-spacing', `${letterSpacing}em`)
+      
+      // 6. Apply langsung ke body untuk semua elemen
+      body.style.fontSize = `${fontSize}px`
+      body.style.lineHeight = lineHeight
+      body.style.letterSpacing = `${letterSpacing}em`
+    }
     
     console.log('Accessibility updated:', {
       fontSize: `${fontSize}px`,
       lineHeight: lineHeight,
       letterSpacing: `${letterSpacing}em`,
       theme: settings.theme,
-      fontType: settings.fontType
+      fontType: settings.fontType,
+      isAdmin
     })
     
-  }, [settings, isLoaded])
+  }, [settings, isLoaded, pathname])
 
   const updateSettings = (newSettings) => {
     setSettings(prev => ({ ...prev, ...newSettings }))

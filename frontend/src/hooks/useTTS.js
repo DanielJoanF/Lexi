@@ -138,6 +138,8 @@ export function useTTS() {
 
       // Pasang audio asli dari blob URL
       audio.src = blobUrl
+      audio.defaultPlaybackRate = ttsSpeed
+      audio.playbackRate = ttsSpeed
       let hasStartedPlaying = false
 
       audio.onplaying = () => {
@@ -177,7 +179,7 @@ export function useTTS() {
         console.log('[TTS] Pemutaran dibatalkan secara sengaja oleh pengguna.')
       }
     }
-  }, [activeSection, isPaused, stop, fallbackToLocal])
+  }, [activeSection, isPaused, stop, fallbackToLocal, ttsSpeed])
 
   const pause = useCallback((sectionId) => {
     if (activeSection !== sectionId) return
@@ -189,6 +191,12 @@ export function useTTS() {
     }
     setIsPaused(true)
   }, [activeSection])
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = ttsSpeed
+    }
+  }, [ttsSpeed])
 
   useEffect(() => {
     return () => {

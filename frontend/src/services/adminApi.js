@@ -96,10 +96,23 @@ const MOCK_DOC_DETAIL = {
 // ================================================================
 
 async function fetchWithFallback(url, options = {}) {
+  // Ambil dari sessionStorage jika ada (diset saat login), atau gunakan fallback env
+  let user = '';
+  let pass = '';
+  
+  if (typeof window !== 'undefined') {
+    user = sessionStorage.getItem('lexi_admin_user') || process.env.NEXT_PUBLIC_ADMIN_USERNAME || 'admin';
+    // Password tidak disimpan di sessionStorage untuk keamanan, gunakan env fallback
+    pass = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || 'adminganteng';
+  } else {
+    user = process.env.NEXT_PUBLIC_ADMIN_USERNAME || 'admin';
+    pass = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || 'adminganteng';
+  }
+
   const headers = {
     'Content-Type': 'application/json',
-    // Placeholder untuk autentikasi admin
-    // 'Authorization': `Bearer ${getAdminToken()}`,
+    'x-admin-username': user,
+    'x-admin-password': pass,
     ...options.headers,
   }
 

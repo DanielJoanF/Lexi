@@ -1,7 +1,7 @@
 // src/app/page.jsx - Perbaikan Live Demo suara
 'use client'
 
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Upload, Sparkles, Volume2, FileText,
@@ -36,7 +36,7 @@ export default function HomePage() {
 
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.lang = 'id-ID' // Bahasa Indonesia
-    utterance.rate = 0.9 // Kecepatan bicara (0.8 - 1.2)
+    utterance.rate = settings.ttsSpeed || 0.9 // Kecepatan bicara (0.8 - 1.2)
     utterance.pitch = 1.0 // Nada suara
     utterance.volume = 1.0 // Volume
 
@@ -89,6 +89,8 @@ export default function HomePage() {
     console.log('[Demo] Mencoba memutar audio demo ElevenLabs')
     const audioUrl = getTtsDemoUrl()
     const audio = new Audio(audioUrl)
+    audio.defaultPlaybackRate = settings.ttsSpeed || 0.9
+    audio.playbackRate = settings.ttsSpeed || 0.9
 
     let hasStartedPlaying = false
 
@@ -136,6 +138,20 @@ export default function HomePage() {
     setIsPlayingDemo(false)
     utteranceRef.current = null
   }
+
+  // Handle dynamic speed changes for demo audio
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = settings.ttsSpeed || 0.9
+    }
+  }, [settings.ttsSpeed])
+
+  // Stop audio on unmount
+  useEffect(() => {
+    return () => {
+      stopDemoAudio()
+    }
+  }, [])
 
 
   const handleDragOver = useCallback((e) => {
