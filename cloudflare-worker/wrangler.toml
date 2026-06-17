@@ -1,0 +1,8 @@
+name = "lexi-cloudflare-proxy"
+main = "src/index.js"
+compatibility_date = "2024-03-01"
+
+# Langkah opsional: Hubungkan domain kustom Anda setelah domain ditambahkan ke Cloudflare
+# routes = [
+#   { pattern = "lexi.domainanda.com/*", zone_name = "domainanda.com" }
+# ]
